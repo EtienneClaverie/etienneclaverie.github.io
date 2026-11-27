@@ -9,7 +9,10 @@ Ressources de maths pour le lycée professionnel (Bac Pro, CAP, 3e prépa-métie
 | Tuyo le Plombier · Défi Mathador | https://etienneclaverie.github.io/maths/tuyo-le-plombier/ |
 
 ## Contribuer
-Vous êtes prof et vous avez une idée ou repéré une erreur ? [Ouvrez un ticket](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose) avec le formulaire. Les améliorations sont intégrées puis publiées automatiquement sur le site.
+Vous êtes prof et vous avez une idée ou repéré une erreur ? [Ouvrez un ticket](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose) avec le formulaire. Les propositions sont passées en revue **le 15 de chaque mois** ; une fois validées, elles sont publiées sur le site.
+
+## Crédits
+Tuyo le Plombier reprend le principe et le barème du jeu [Mathador](https://www.mathador.fr/), créé par Éric Trouillot et édité par Réseau Canopé. Mathador est une marque de M. Éric Trouillot et de Réseau Canopé ; ce site est indépendant et non affilié.
 
 ## Licence
 Contenus sous [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr) : réutilisation et adaptation libres pour un usage non commercial, en citant l'auteur et en partageant dans les mêmes conditions.

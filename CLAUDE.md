@@ -15,3 +15,9 @@ Site GitHub Pages d'Etienne Claverie : ressources de maths pour le lycée profes
 - Une ressource vit dans `maths/<nom-court>/index.html` et a une ligne dans `maths/index.html` et une carte sur la page d'accueil.
 - Jamais de données d'élèves (noms, notes, groupes) : le dépôt est public.
 - Licence des contenus : CC BY-NC-SA 4.0.
+
+## Rythme
+- Une tâche programmée passe en revue les tickets chaque mois, le 15 au matin ; Etienne valide les pull requests le même jour.
+
+## Crédits
+- Tuyo le Plombier reprend le principe et le barème de Mathador (Éric Trouillot, Réseau Canopé, marque déposée). Garder la mention de crédit et de non-affiliation sur l'accueil, le catalogue et le jeu.
