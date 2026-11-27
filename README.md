@@ -4,7 +4,9 @@ Site : **https://etienneclaverie.github.io**
 
 Ressources de maths pour le lycée professionnel (Bac Pro, CAP, 3e prépa-métiers), pensées pour une classe qui coopère plutôt qu'en rangées.
 
-| Ressource | Lien |
+Des jeux d'automatismes courts, utilisés comme « zone bonus » : l'élève qui a fini une zone du cours joue quelques manches pendant que le prof aide les autres.
+
+| Jeu | Lien |
 |---|---|
 | Tuyo le Plombier · Défi des opérations | https://etienneclaverie.github.io/maths/tuyo-le-plombier/ |
 
