@@ -1,0 +1,17 @@
+# Consignes pour Claude sur ce dépôt
+
+Site GitHub Pages d'Etienne Claverie : ressources de maths pour le lycée professionnel (Bac Pro, CAP, 3PM) et page de présentation (prof de maths + facilitation).
+
+## Traiter les tickets
+- Lire le ticket, reformuler la demande en une phrase dans le commentaire de la pull request.
+- Une pull request par ticket, avec une branche nommée `ticket-<numéro>`. Ne jamais pousser directement sur `main` sans l'accord d'Etienne.
+- Si la demande est ambiguë ou change la pédagogie de l'activité (barème, niveau, notion travaillée), poser la question dans le ticket plutôt que trancher.
+- Tester mentalement les cas limites (nombres générés, division, affichage mobile) et le dire dans la PR.
+
+## Conventions
+- Langue : français, vouvoiement pour les profs, tutoiement dans les ressources élèves.
+- Chaque ressource = un seul fichier HTML autonome (aucune dépendance externe, aucun CDN), qui doit marcher hors ligne depuis une clé USB.
+- Tout fichier HTML commence exactement par `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">`.
+- Une ressource vit dans `maths/<nom-court>/index.html` et a une ligne dans `maths/index.html` et une carte sur la page d'accueil.
+- Jamais de données d'élèves (noms, notes, groupes) : le dépôt est public.
+- Licence des contenus : CC BY-NC-SA 4.0.

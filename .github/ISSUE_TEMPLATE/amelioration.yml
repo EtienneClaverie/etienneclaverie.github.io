@@ -1,0 +1,44 @@
+name: Proposer une amélioration
+description: Une idée, une adaptation pour votre classe, une nouvelle fonctionnalité pour une ressource.
+title: "[Amélioration] "
+labels: ["amélioration"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de contribuer ! Plus votre description est concrète (ce que font les élèves, ce qui bloque), plus l'amélioration sera rapide.
+  - type: dropdown
+    id: ressource
+    attributes:
+      label: Ressource concernée
+      options:
+        - Tuyo le Plombier · Défi Mathador
+        - Site / page d'accueil
+        - Autre (préciser ci-dessous)
+    validations:
+      required: true
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce que vous avez observé
+      description: En classe ou en testant, qu'est-ce qui pourrait mieux marcher ?
+      placeholder: "Ex. : en niveau Facile, mes élèves de CAP trouvent les cibles trop grandes."
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: Votre proposition
+      description: Ce que vous aimeriez voir changer, aussi précisément que possible.
+      placeholder: "Ex. : limiter la cible à 30 en Facile, ou ajouter un niveau Débutant avec 3 nombres."
+    validations:
+      required: true
+  - type: input
+    id: classe
+    attributes:
+      label: Votre public
+      placeholder: "Ex. : 2nde Bac Pro, CAP, 3e prépa-métiers, SEGPA…"
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ Le dépôt est public : n'indiquez aucun nom ni information sur vos élèves.

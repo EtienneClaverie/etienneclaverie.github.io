@@ -1,0 +1,31 @@
+name: Signaler une erreur
+description: Un calcul faux, un bug, un affichage cassé, une faute.
+title: "[Erreur] "
+labels: ["erreur"]
+body:
+  - type: dropdown
+    id: ressource
+    attributes:
+      label: Ressource concernée
+      options:
+        - Tuyo le Plombier · Défi Mathador
+        - Site / page d'accueil
+        - Autre (préciser ci-dessous)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Ce qui se passe
+      description: Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé à la place.
+    validations:
+      required: true
+  - type: input
+    id: appareil
+    attributes:
+      label: Appareil et navigateur
+      placeholder: "Ex. : PC du lycée sous Windows, Chrome ; tablette iPad, Safari"
+  - type: markdown
+    attributes:
+      value: |
+        Une capture d'écran aide beaucoup : glissez-la dans la case ci-dessus. ⚠️ Aucun nom d'élève, le dépôt est public.

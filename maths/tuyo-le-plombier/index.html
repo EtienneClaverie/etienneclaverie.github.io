@@ -1,0 +1,446 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuyo le Plombier – Défi Mathador</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1b1b2f; color: #f5f5f5; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 22px; margin: 10px 0 4px; color: #ffd23f; letter-spacing: 2px; text-shadow: 2px 2px #b33; }
+  #wrap { width: min(960px, 98vw); }
+  canvas { width: 100%; image-rendering: pixelated; border: 4px solid #000; border-radius: 6px; display: block; background: #5c94fc; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+  button, select { font-family: inherit; font-size: 15px; padding: 6px 12px; border: 3px solid #000; border-radius: 4px; background: #ffd23f; color: #000; cursor: pointer; font-weight: bold; }
+  button:hover { background: #ffe680; }
+  button.sec { background: #8ecae6; }
+  button.red { background: #f28482; }
+  .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .box { background: #2a2a48; border: 3px solid #000; border-radius: 6px; padding: 8px 12px; min-height: 90px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; color: #ffd23f; }
+  #journal div, #manches div { font-size: 15px; line-height: 1.5; }
+  .aide { font-size: 13px; color: #c9c9e0; }
+  .total { font-size: 18px; color: #7bf1a8; font-weight: bold; }
+  @media (max-width: 700px) { .panel { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>TUYO LE PLOMBIER – DÉFI MATHADOR</h1>
+<div id="wrap">
+  <canvas id="jeu" width="960" height="540"></canvas>
+  <div class="bar">
+    <button id="bAnnuler" class="sec">↶ Annuler</button>
+    <button id="bRecommencer" class="sec">⟲ Recommencer la manche</button>
+    <button id="bIndice">💡 Coup de pouce (−1 pt)</button>
+    <button id="bPasser" class="red">⏭ Nouvelle cible (0 pt)</button>
+    <label>Niveau :
+      <select id="niveau">
+        <option value="facile">Facile (4 nombres)</option>
+        <option value="normal" selected>Normal (5 nombres)</option>
+        <option value="expert">Expert (5 nombres, grande cible)</option>
+      </select>
+    </label>
+    <button id="bSon" class="sec">🔊 Son</button>
+    <span class="aide">← → se déplacer · ↑ ou Espace sauter · Entrée : manche suivante · Retour arrière : annuler</span>
+  </div>
+  <div class="panel">
+    <div class="box">
+      <h2>📝 Mes calculs (manche en cours)</h2>
+      <div id="journal"><div class="aide">Saute sous un nombre, puis sous une opération, puis sous un autre nombre.</div></div>
+    </div>
+    <div class="box">
+      <h2>🏆 Manches réussies → à recopier sur ta fiche</h2>
+      <div id="manches"><div class="aide">Aucune pour l'instant.</div></div>
+      <div class="total" id="total">Total : 0 point</div>
+    </div>
+  </div>
+  <p class="aide">Points : + → 1 pt · × → 1 pt · − → 2 pts · ÷ → 3 pts. Bonus : +2 pts par type d'opération différent en plus du premier. Les 4 opérations dans la même manche = COUP MATHADOR (+5 pts). Coup de pouce : le jeu te montre un premier calcul, mais la manche rapporte 1 point de moins. À la fin de chaque manche, le jeu te montre le calcul qui rapportait le plus de points.</p>
+</div>
+
+<script>
+/* ===== Tuyo le plombier – Défi Mathador (module commun : app autonome + app Studio Lina) ===== */
+function initTuyo(cfgIds) {
+  "use strict";
+  const $ = id => document.getElementById(cfgIds[id]);
+  const actif = cfgIds.actif || (() => true);
+  const cv = $("canvas"), ctx = cv.getContext("2d");
+  const W = 960, H = 540, SOL = 470, BW = 64, BH = 56, BY = 290;
+  const POINTS = { "+": 1, "×": 1, "−": 2, "÷": 3 };
+  const OPS = ["+", "−", "×", "÷"];
+  const PENALITE_INDICE = 1;
+
+  // ---------- Son ----------
+  let son = true, actx = null;
+  function bip(freq, dur, type) {
+    if (!son) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "square"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) { /* pas de son */ }
+  }
+  const melodie = notes => notes.forEach((n, i) => setTimeout(() => bip(n, 0.12), i * 110));
+
+  // ---------- Génération d'une manche (toujours faisable) ----------
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  function generer(niveau) {
+    const cfg = {
+      facile: { n: 4, max: 10, ops: [2, 3], cmin: 10, cmax: 40 },
+      normal: { n: 5, max: 12, ops: [3, 4], cmin: 12, cmax: 70 },
+      expert: { n: 5, max: 20, ops: [3, 4], cmin: 30, cmax: 99 }
+    }[niveau];
+    for (let essai = 0; essai < 5000; essai++) {
+      const nombres = [];
+      for (let i = 0; i < cfg.n; i++) nombres.push(rnd(1, cfg.max));
+      let pool = nombres.slice(), ok = true, res = null;
+      const k = rnd(cfg.ops[0], cfg.ops[1]);
+      for (let s = 0; s < k; s++) {
+        if (pool.length < 2) { ok = false; break; }
+        const i = rnd(0, pool.length - 1); let j = rnd(0, pool.length - 2); if (j >= i) j++;
+        const a = pool[i], b = pool[j], p = [a + b];
+        if (a > b) p.push(a - b);
+        if (a * b <= 150 && a > 1 && b > 1) p.push(a * b);
+        if (b > 1 && a % b === 0) p.push(a / b);
+        res = p[rnd(0, p.length - 1)];
+        pool = pool.filter((_, x) => x !== i && x !== j); pool.push(res);
+      }
+      if (ok && res >= cfg.cmin && res <= cfg.cmax && !nombres.includes(res)) return { nombres, cible: res };
+    }
+    return { nombres: [3, 4, 5, 6, 2], cible: 24 };
+  }
+
+  // ---------- Score et solveur ----------
+  function score(etapes) {
+    const types = new Set(etapes.map(e => e.op));
+    const base = etapes.reduce((s, e) => s + POINTS[e.op], 0);
+    const bonus = (types.size - 1) * 2, mathador = types.size === 4 ? 5 : 0;
+    return { base, bonus, mathador, pts: base + bonus + mathador, types };
+  }
+  // Explore tous les calculs possibles. Renvoie la solution qui rapporte le plus (best)
+  // et la plus courte (court). Le jeu s'arrête dès que la cible est atteinte : le solveur aussi.
+  function solveur(nums, cible) {
+    let best = null, court = null;
+    (function rec(arr, steps) {
+      for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) {
+        const x = arr[i], y = arr[j], big = Math.max(x, y), small = Math.min(x, y);
+        const cands = [[big, "+", small, x + y], [big, "×", small, x * y]];
+        if (big > small) cands.push([big, "−", small, big - small]);
+        if (small > 0 && big % small === 0) cands.push([big, "÷", small, big / small]);
+        const rest = arr.filter((_, k) => k !== i && k !== j);
+        for (const [a, op, b, r] of cands) {
+          const st = steps.concat([{ a, op, b, r }]);
+          if (r === cible) {
+            const p = score(st).pts;
+            if (!best || p > best.pts || (p === best.pts && st.length < best.etapes.length)) best = { etapes: st, pts: p };
+            if (!court || st.length < court.etapes.length || (st.length === court.etapes.length && p < court.pts)) court = { etapes: st, pts: p };
+          } else if (rest.length >= 1) rec(rest.concat([r]), st);
+        }
+      }
+    })(nums, []);
+    return { best, court };
+  }
+  const fmt = e => e.a + " " + e.op + " " + e.b + " = " + e.r;
+  const fmtCourt = e => e.a + e.op + e.b + "=" + e.r;
+
+  // ---------- État ----------
+  let niveau = "normal";
+  let manche, blocsNum, blocsOp, choixA, choixOp, etapes, pile, gagne, message, msgT, idSeq, indice, infoPrec = "";
+  let total = 0, numManche = 0;
+  const reussites = [];
+
+  function placerNombres() {
+    const x0 = 450, x1 = 940, n = blocsNum.length, pas = (x1 - x0) / n;
+    blocsNum.forEach((b, i) => { b.x = Math.round(x0 + pas * i + (pas - BW) / 2); b.y = BY; });
+  }
+  function nouvelleManche(garderCible) {
+    if (!garderCible) { manche = generer(niveau); numManche++; }
+    idSeq = 0;
+    blocsNum = manche.nombres.map(v => ({ id: idSeq++, v, resultat: false, bump: 0 }));
+    blocsOp = OPS.map((o, i) => ({ o, x: 40 + i * 88, y: BY, bump: 0 }));
+    placerNombres();
+    choixA = null; choixOp = null; etapes = []; pile = []; gagne = null;
+    if (!garderCible) indice = false;
+    dire("Cible : " + manche.cible + " ! Saute sous un nombre pour commencer.");
+    majJournal();
+  }
+  function dire(t, duree) { message = t; msgT = duree || 240; }
+
+  // ---------- Coup de pouce ----------
+  function coupDePouce() {
+    if (gagne) return;
+    const s = solveur(blocsNum.map(b => b.v), manche.cible).best;
+    if (!s) { dire("Avec ces nombres, impossible d'atteindre " + manche.cible + " : annule ton dernier calcul.", 420); bip(150, 0.2); return; }
+    indice = true;
+    choixA = null; choixOp = null;
+    const e = s.etapes[0];
+    dire("💡 Coup de pouce : commence par " + e.a + " " + e.op + " " + e.b, 600);
+    bip(740, 0.1, "triangle");
+    infoPrec = '<div style="color:#ffd23f">💡 Coup de pouce (−' + PENALITE_INDICE + ' pt) : commence par ' + e.a + " " + e.op + " " + e.b + "</div>";
+    majJournal();
+  }
+
+  // ---------- Logique de calcul ----------
+  function frapperNombre(b) {
+    if (gagne) return;
+    if (choixA === null || choixOp === null) {
+      choixA = b.id; bip(660, 0.08);
+      dire("Nombre choisi : " + b.v + ". Maintenant, une opération (à gauche).");
+      return;
+    }
+    if (b.id === choixA) { dire("Choisis un AUTRE nombre que " + b.v + "."); bip(150, 0.15); return; }
+    const A = blocsNum.find(x => x.id === choixA);
+    const a = A.v, c = b.v, op = choixOp;
+    let r = null;
+    if (op === "+") r = a + c;
+    if (op === "×") r = a * c;
+    if (op === "−") { if (a <= c) { dire(a + " − " + c + " : le résultat doit être positif (et pas 0) !"); bip(150, 0.2); choixOp = null; return; } r = a - c; }
+    if (op === "÷") { if (a % c !== 0) { dire(a + " ÷ " + c + " ne tombe pas juste ! Essaie autre chose."); bip(150, 0.2); choixOp = null; return; } r = a / c; }
+    pile.push({ nums: blocsNum.map(x => ({ ...x })), etapes: etapes.slice() });
+    etapes.push({ a, op, b: c, r });
+    const posA = blocsNum.indexOf(A);
+    const nouveau = { id: idSeq++, v: r, resultat: true, bump: -14 };
+    blocsNum = blocsNum.filter(x => x.id !== A.id && x.id !== b.id);
+    blocsNum.splice(Math.min(posA, blocsNum.length), 0, nouveau);
+    placerNombres();
+    choixA = null; choixOp = null;
+    bip(880, 0.1);
+    majJournal();
+    if (r === manche.cible) { victoire(); return; }
+    if (blocsNum.length === 1) dire("Plus qu'un nombre (" + r + ") et ce n'est pas " + manche.cible + ". Annule ou recommence !");
+    else dire(a + " " + op + " " + c + " = " + r + ". Ce nouveau nombre est réutilisable !");
+  }
+  function frapperOp(b) {
+    if (gagne) return;
+    if (choixA === null) { dire("Prends d'abord un nombre (à droite) !"); bip(150, 0.15); return; }
+    choixOp = b.o; bip(520, 0.08);
+    const A = blocsNum.find(x => x.id === choixA);
+    dire(A.v + " " + b.o + " … Maintenant, saute sous le deuxième nombre.");
+  }
+  function annuler() {
+    if (gagne) return;
+    if (choixOp !== null) { choixOp = null; dire("Opération annulée."); return; }
+    if (choixA !== null) { choixA = null; dire("Choix annulé."); return; }
+    const s = pile.pop();
+    if (!s) { dire("Rien à annuler."); return; }
+    blocsNum = s.nums; etapes = s.etapes; placerNombres(); majJournal();
+    dire("Dernier calcul annulé.");
+  }
+  function astuce(moi, meilleur) {
+    const tMoi = moi.types, tBest = score(meilleur.etapes).types;
+    if (tBest.size === 4 && tMoi.size < 4) return "Astuce : les 4 opérations dans la même manche = COUP MATHADOR (+5 pts) !";
+    if (tBest.has("÷") && !tMoi.has("÷")) return "Astuce : une division qui tombe juste rapporte 3 points.";
+    if (tBest.has("−") && !tMoi.has("−")) return "Astuce : une soustraction rapporte 2 points, une addition seulement 1.";
+    if (tBest.size > tMoi.size) return "Astuce : plus tu varies les opérations, plus le bonus monte (+2 pts par type).";
+    return "Astuce : utilise plus de nombres, chaque calcul en plus rapporte des points.";
+  }
+  function victoire() {
+    const s = score(etapes);
+    const penalite = indice ? Math.min(PENALITE_INDICE, s.pts - 1) : 0;
+    const pts = s.pts - penalite;
+    total += pts;
+    const meilleur = solveur(manche.nombres, manche.cible).best;
+    const max = meilleur ? meilleur.pts : pts;
+    gagne = { pts, base: s.base, bonus: s.bonus, mathador: s.mathador, penalite, t: 0, meilleur,
+      top: s.pts >= max, astuce: (meilleur && s.pts < max) ? astuce(s, meilleur) : "" };
+    reussites.push({ cible: manche.cible, etapes: etapes.slice(), pts, max, n: reussites.length + 1, meilleur });
+    infoPrec = "";
+    melodie(s.mathador ? [523, 659, 784, 1046, 784, 1046] : [523, 659, 784, 1046]);
+    majManches();
+    if (cfgIds.onTotal) cfgIds.onTotal(total);
+  }
+  function passer() {
+    const s = solveur(manche.nombres, manche.cible).best;
+    const c = manche.cible;
+    nouvelleManche(false);
+    infoPrec = s ? '<div style="color:#8ecae6">Cible ' + c + ' passée. Le meilleur calcul possible (' + s.pts + ' pts) : ' + s.etapes.map(fmtCourt).join(" ; ") + "</div>" : "";
+    majJournal();
+  }
+
+  // ---------- Affichage HTML ----------
+  function majJournal() {
+    const j = $("journal");
+    const corps = etapes.length ? etapes.map(e => "<div>" + e.a + " " + e.op + " " + e.b + " = <b>" + e.r + "</b></div>").join("")
+      : "<div>Cible : " + manche.cible + ". Saute sous un nombre, puis sous une opération, puis sous un autre nombre.</div>";
+    j.innerHTML = infoPrec + corps;
+  }
+  function majManches() {
+    $("manches").innerHTML = reussites.length ? reussites.map(r => "<div>Manche " + r.n + " · cible " + r.cible + " · " +
+      r.etapes.map(fmtCourt).join(" ; ") + " → <b>" + r.pts + " pt" + (r.pts > 1 ? "s" : "") + "</b>" +
+      (r.pts >= r.max ? " 🏆 meilleur score possible" : ' <span style="opacity:.75">(max possible : ' + r.max + " pts : " + r.meilleur.etapes.map(fmtCourt).join(" ; ") + ")</span>") + "</div>").join("")
+      : "<div>Aucune pour l'instant.</div>";
+    $("total").textContent = "Total : " + total + " point" + (total > 1 ? "s" : "");
+  }
+
+  // ---------- Joueur ----------
+  const J = { x: 200, y: SOL - 48, w: 32, h: 48, vx: 0, vy: 0, sol: true, dir: 1, pas: 0 };
+  const touches = {};
+  addEventListener("keydown", e => {
+    if (!actif()) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "Backspace"].includes(e.key)) e.preventDefault();
+    touches[e.key] = true;
+    if ((e.key === "ArrowUp" || e.key === " ") && J.sol && !gagne) { J.vy = -13.5; J.sol = false; bip(330, 0.07, "triangle"); }
+    if (e.key === "Enter" && gagne) nouvelleManche(false);
+    if (e.key === "Backspace") annuler();
+  });
+  addEventListener("keyup", e => { touches[e.key] = false; });
+
+  function maj() {
+    J.vx = 0;
+    if (!gagne) {
+      if (touches.ArrowLeft) { J.vx = -5; J.dir = -1; }
+      if (touches.ArrowRight) { J.vx = 5; J.dir = 1; }
+    }
+    J.x = Math.max(0, Math.min(W - J.w, J.x + J.vx));
+    if (J.vx !== 0 && J.sol) J.pas += 0.25;
+    const hautAvant = J.y;
+    J.vy += 0.6; J.y += J.vy;
+    if (J.y + J.h >= SOL) { J.y = SOL - J.h; J.vy = 0; J.sol = true; }
+    if (J.vy < 0) {
+      const cx = J.x + J.w / 2;
+      const tous = blocsOp.map(b => ({ b, t: "op" })).concat(blocsNum.map(b => ({ b, t: "num" })));
+      for (const { b, t } of tous) {
+        const bas = b.y + BH;
+        if (cx > b.x - 4 && cx < b.x + BW + 4 && hautAvant >= bas && J.y < bas) {
+          J.y = bas; J.vy = 2; b.bump = -12;
+          if (t === "op") frapperOp(b); else frapperNombre(b);
+          break;
+        }
+      }
+    }
+    [...blocsOp, ...blocsNum].forEach(b => { if (b.bump < 0) b.bump = Math.min(0, b.bump + 1.5); });
+    if (msgT > 0) msgT--;
+    if (gagne) gagne.t++;
+  }
+
+  // ---------- Dessin ----------
+  const nuages = [[80, 150], [330, 90], [620, 160], [830, 80]];
+  function nuage(x, y) { ctx.fillStyle = "#fff"; ctx.fillRect(x, y, 70, 18); ctx.fillRect(x + 12, y - 12, 46, 14); ctx.fillRect(x + 24, y - 20, 22, 10); }
+  function sol() {
+    for (let x = 0; x < W; x += 32) {
+      ctx.fillStyle = "#c84c0c"; ctx.fillRect(x, SOL, 32, H - SOL);
+      ctx.fillStyle = "#e09050"; ctx.fillRect(x + 2, SOL + 2, 28, 4);
+      ctx.fillStyle = "#000"; ctx.fillRect(x, SOL, 32, 2); ctx.fillRect(x + 31, SOL, 1, H - SOL); ctx.fillRect(x, SOL + 34, 32, 2);
+    }
+    ctx.fillStyle = "#3a9d3a";
+    ctx.beginPath(); ctx.moveTo(150, SOL); ctx.quadraticCurveTo(230, SOL - 110, 310, SOL); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(700, SOL); ctx.quadraticCurveTo(760, SOL - 70, 820, SOL); ctx.fill();
+  }
+  function bloc(x, y, txt, coul, sel, petit) {
+    ctx.fillStyle = "#000"; ctx.fillRect(x - 3, y - 3, BW + 6, BH + 6);
+    ctx.fillStyle = coul; ctx.fillRect(x, y, BW, BH);
+    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(x, y, BW, 5); ctx.fillRect(x, y, 5, BH);
+    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(x, y + BH - 5, BW, 5); ctx.fillRect(x + BW - 5, y, 5, BH);
+    ctx.fillStyle = "#000"; [[6, 6], [BW - 10, 6], [6, BH - 10], [BW - 10, BH - 10]].forEach(([a, b]) => ctx.fillRect(x + a, y + b, 4, 4));
+    ctx.font = "bold " + (petit ? 24 : 30) + "px Courier New"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#000"; ctx.fillText(txt, x + BW / 2 + 2, y + BH / 2 + 3);
+    ctx.fillStyle = "#fff"; ctx.fillText(txt, x + BW / 2, y + BH / 2 + 1);
+    if (sel) { ctx.strokeStyle = (Math.floor(Date.now() / 200) % 2) ? "#ff2d55" : "#fff"; ctx.lineWidth = 4; ctx.strokeRect(x - 7, y - 7, BW + 14, BH + 14); }
+  }
+  function joueur() {
+    const x = Math.round(J.x), y = Math.round(J.y), d = J.dir;
+    const P = (px, py, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(d === 1 ? x + px : x + J.w - px - w, y + py, w, h); };
+    P(4, 0, 24, 8, "#ffd23f"); P(2, 7, 30, 4, "#e0a800");
+    P(6, 11, 20, 12, "#f4c48a"); P(20, 14, 4, 4, "#000"); P(25, 17, 5, 4, "#f4c48a");
+    P(4, 23, 24, 10, "#ff7b00");
+    P(6, 27, 20, 13, "#1f7a4d"); P(8, 25, 4, 4, "#1f7a4d"); P(20, 25, 4, 4, "#1f7a4d"); P(14, 30, 4, 3, "#ffd23f");
+    P(27, 24, 4, 14, "#9aa5b1"); P(25, 22, 8, 4, "#9aa5b1");
+    const anim = J.sol && J.vx !== 0 ? (Math.floor(J.pas) % 2) : 0;
+    if (!J.sol) { P(6, 40, 8, 6, "#1f7a4d"); P(18, 38, 8, 6, "#1f7a4d"); P(4, 44, 10, 4, "#5a3210"); P(18, 42, 10, 4, "#5a3210"); }
+    else if (anim) { P(4, 40, 8, 4, "#1f7a4d"); P(20, 40, 8, 4, "#1f7a4d"); P(2, 44, 11, 4, "#5a3210"); P(20, 44, 11, 4, "#5a3210"); }
+    else { P(7, 40, 8, 4, "#1f7a4d"); P(17, 40, 8, 4, "#1f7a4d"); P(6, 44, 10, 4, "#5a3210"); P(17, 44, 10, 4, "#5a3210"); }
+  }
+  function texte(t, x, y, coul) { ctx.fillStyle = "#000"; ctx.fillText(t, x + 2, y + 2); ctx.fillStyle = coul || "#fff"; ctx.fillText(t, x, y); }
+  function hud() {
+    ctx.fillStyle = "#000"; ctx.fillRect(W / 2 - 110, 10, 220, 66);
+    ctx.fillStyle = "#ffd23f"; ctx.fillRect(W / 2 - 106, 14, 212, 58);
+    ctx.fillStyle = "#000"; ctx.font = "bold 16px Courier New"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("CIBLE", W / 2, 18);
+    ctx.font = "bold 34px Courier New"; ctx.fillText(String(manche.cible), W / 2, 34);
+    ctx.textAlign = "left"; ctx.font = "bold 18px Courier New";
+    texte("SCORE " + total, 20, 18); texte("MANCHE " + numManche, 20, 42);
+    if (indice) { ctx.font = "bold 15px Courier New"; texte("💡 −" + PENALITE_INDICE + " pt", 20, 66, "#ffd23f"); }
+    let enCours = "";
+    if (choixA !== null) { const A = blocsNum.find(x => x.id === choixA); enCours = A.v + " " + (choixOp || "?") + " ?"; }
+    ctx.textAlign = "right"; ctx.font = "bold 22px Courier New"; texte(enCours, W - 20, 20);
+    ctx.font = "bold 15px Courier New"; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+    ctx.fillText("OPÉRATIONS", 40 + (3 * 88 + BW) / 2, BY - 30);
+    ctx.fillText("NOMBRES (vert = résultat réutilisable)", 695, BY - 30);
+    ctx.fillStyle = "#000"; ctx.fillRect(405, 230, 8, SOL - 230);
+    ctx.fillStyle = "#7bf1a8"; ctx.fillRect(407, 232, 4, SOL - 234);
+    if (msgT > 0 && message && !gagne) {
+      ctx.font = "bold 17px Courier New"; ctx.textAlign = "center";
+      const w = Math.min(W - 40, ctx.measureText(message).width + 30);
+      ctx.fillStyle = message.startsWith("💡") ? "rgba(90,60,0,.9)" : "rgba(0,0,0,.75)"; ctx.fillRect(W / 2 - w / 2, 92, w, 32);
+      ctx.fillStyle = "#fff"; ctx.fillText(message, W / 2, 99);
+    }
+  }
+  function ecranVictoire() {
+    if (!gagne) return;
+    const X0 = 110, Y0 = 36, LW = 740, LH = 468;
+    ctx.fillStyle = "rgba(20,20,40,.95)"; ctx.fillRect(X0, Y0, LW, LH);
+    ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 5; ctx.strokeRect(X0, Y0, LW, LH);
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = gagne.mathador ? ((Math.floor(gagne.t / 8) % 2) ? "#ff2d55" : "#ffd23f") : "#7bf1a8";
+    ctx.font = "bold 34px Courier New";
+    ctx.fillText(gagne.mathador ? "COUP MATHADOR !!!" : "CIBLE ATTEINTE !", W / 2, Y0 + 16);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 18px Courier New";
+    etapes.forEach((e, i) => ctx.fillText(fmt(e), W / 2, Y0 + 64 + i * 24));
+    let y = Y0 + 64 + etapes.length * 24 + 8;
+    ctx.fillStyle = "#ffd23f"; ctx.font = "bold 16px Courier New";
+    ctx.fillText("Opérations : " + gagne.base + " pt · Variété : " + gagne.bonus + " pt" + (gagne.mathador ? " · Mathador : 5 pt" : "") + (gagne.penalite ? " · Coup de pouce : −" + gagne.penalite + " pt" : ""), W / 2, y);
+    ctx.font = "bold 26px Courier New"; ctx.fillStyle = "#7bf1a8";
+    ctx.fillText("+ " + gagne.pts + (gagne.pts > 1 ? " points" : " point"), W / 2, y + 24);
+    y += 66;
+    ctx.fillStyle = "#3a2766"; ctx.fillRect(X0 + 30, y, LW - 60, 2);
+    y += 12;
+    if (gagne.top || !gagne.meilleur) {
+      ctx.font = "bold 20px Courier New"; ctx.fillStyle = "#ffd23f";
+      ctx.fillText("🏆 Bravo : c'est le meilleur score possible !", W / 2, y + 10);
+    } else {
+      const m = gagne.meilleur;
+      ctx.font = "bold 17px Courier New"; ctx.fillStyle = "#8ecae6";
+      ctx.fillText("Tu aurais pu marquer " + m.pts + " points en faisant :", W / 2, y);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 17px Courier New";
+      const L = m.etapes.map(fmt);
+      const lignes = L.length > 2 ? [L.slice(0, 2).join("   ;   "), L.slice(2).join("   ;   ")] : [L.join("   ;   ")];
+      lignes.forEach((l, i) => ctx.fillText(l, W / 2, y + 26 + i * 24));
+      ctx.fillStyle = "#ffd23f"; ctx.font = "bold 15px Courier New";
+      ctx.fillText(gagne.astuce, W / 2, y + 30 + lignes.length * 24);
+    }
+    ctx.font = "bold 15px Courier New"; ctx.fillStyle = "#fff";
+    ctx.fillText("Recopie ton calcul sur ta fiche, puis appuie sur ENTRÉE", W / 2, Y0 + LH - 30);
+  }
+  function dessiner() {
+    ctx.fillStyle = "#5c94fc"; ctx.fillRect(0, 0, W, H);
+    nuages.forEach(([x, y], i) => nuage((x + Date.now() / (60 + i * 15)) % (W + 100) - 80, y));
+    sol();
+    blocsOp.forEach(b => bloc(b.x, b.y + b.bump, b.o, "#e0702a", choixOp === b.o, false));
+    blocsNum.forEach(b => bloc(b.x, b.y + b.bump, String(b.v), b.resultat ? "#2f9e44" : "#c08a1e", choixA === b.id, b.v >= 100));
+    joueur(); hud(); ecranVictoire();
+  }
+  function boucle() { if (actif()) { maj(); dessiner(); } requestAnimationFrame(boucle); }
+
+  // ---------- Boutons ----------
+  const focus = () => cv.focus();
+  $("bAnnuler").onclick = () => { annuler(); focus(); };
+  $("bRecommencer").onclick = () => { if (!gagne) { nouvelleManche(true); infoPrec = ""; majJournal(); } focus(); };
+  $("bPasser").onclick = () => { passer(); focus(); };
+  $("bIndice").onclick = () => { coupDePouce(); focus(); };
+  $("niveau").onchange = e => { niveau = e.target.value; infoPrec = ""; nouvelleManche(false); focus(); };
+  $("bSon").onclick = e => { son = !son; e.target.textContent = son ? "🔊 Son" : "🔇 Muet"; focus(); };
+  [$("bAnnuler"), $("bRecommencer"), $("bPasser"), $("bIndice"), $("bSon")].forEach(b => b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") e.preventDefault(); }));
+
+  nouvelleManche(false); majManches(); dessiner(); boucle();
+  return { solveur, score };
+}
+
+initTuyo({canvas:"jeu",journal:"journal",manches:"manches",total:"total",bAnnuler:"bAnnuler",bRecommencer:"bRecommencer",bPasser:"bPasser",bIndice:"bIndice",niveau:"niveau",bSon:"bSon"});
+</script>
+<p style="font-size:13px;margin:18px 0 28px;color:#c9c9e0;text-align:center;">
+  <a href="../" style="color:#ffd23f;">← Toutes les ressources</a> ·
+  Prof ? Une idée, une erreur ? <a href="https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose" style="color:#8ecae6;">Proposer une amélioration</a>
+</p>
+</body>
+</html>

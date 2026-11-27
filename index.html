@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etienne Claverie · Maths autrement & facilitation</title>
+<meta name="description" content="Ressources de maths pour le lycée professionnel, pédagogie coopérative et facilitation : jeux, activités et structures coopératives à partager entre profs.">
+<style>
+  :root { --encre:#1d2433; --doux:#5b6475; --fond:#fbfaf7; --carte:#ffffff; --trait:#e6e2d8; --accent:#d9480f; --accent2:#1c7c74; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--encre); background:var(--fond); line-height:1.6; }
+  a { color:var(--accent2); }
+  .wrap { width:min(920px, 92vw); margin:0 auto; }
+  header { padding:72px 0 40px; border-bottom:1px solid var(--trait); }
+  .sur { text-transform:uppercase; letter-spacing:.14em; font-size:13px; color:var(--accent); font-weight:700; margin:0 0 10px; }
+  h1 { font-size:clamp(32px, 6vw, 52px); line-height:1.1; margin:0 0 18px; letter-spacing:-.02em; }
+  .chapo { font-size:19px; color:var(--doux); max-width:640px; margin:0; }
+  nav { display:flex; gap:22px; margin-top:28px; flex-wrap:wrap; font-weight:600; }
+  nav a { text-decoration:none; color:var(--encre); border-bottom:2px solid var(--accent); padding-bottom:2px; }
+  section { padding:52px 0; border-bottom:1px solid var(--trait); }
+  h2 { font-size:28px; margin:0 0 8px; letter-spacing:-.01em; }
+  .intro { color:var(--doux); margin:0 0 28px; max-width:660px; }
+  .grille { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:18px; }
+  .carte { background:var(--carte); border:1px solid var(--trait); border-radius:12px; padding:22px; display:flex; flex-direction:column; }
+  .carte h3 { margin:0 0 6px; font-size:19px; }
+  .carte p { margin:0 0 14px; color:var(--doux); font-size:15px; flex:1; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .tag { font-size:12px; background:#f1ede4; border-radius:99px; padding:2px 10px; color:var(--encre); }
+  .btn { display:inline-block; background:var(--encre); color:#fff; text-decoration:none; padding:9px 16px; border-radius:8px; font-weight:600; font-size:15px; align-self:flex-start; }
+  .btn.alt { background:transparent; color:var(--encre); border:1px solid var(--encre); }
+  .vide { border-style:dashed; justify-content:center; color:var(--doux); }
+  ul.points { padding-left:20px; margin:0; }
+  ul.points li { margin-bottom:8px; }
+  .deux { display:grid; grid-template-columns:1fr 1fr; gap:32px; }
+  @media (max-width:720px) { .deux { grid-template-columns:1fr; } }
+  footer { padding:36px 0 60px; color:var(--doux); font-size:14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="sur">Prof de maths-sciences · Facilitateur</p>
+    <h1>Etienne Claverie</h1>
+    <p class="chapo">J'enseigne les maths et les sciences en lycée professionnel à Mulhouse, sans rangées ni cours frontal : les élèves cherchent, coopèrent et expliquent. Avant ça, 15 ans dans l'industrie comme product manager, coach agile et facilitateur, et un doctorat en mathématiques appliquées.</p>
+    <nav>
+      <a href="maths/">Ressources maths</a>
+      <a href="#facilitation">Facilitation</a>
+      <a href="#contribuer">Contribuer</a>
+    </nav>
+  </div>
+</header>
+
+<section id="maths">
+  <div class="wrap">
+    <h2>Maths autrement</h2>
+    <p class="intro">Des jeux et des activités prêts à l'emploi, testés en classe (Bac Pro, CAP, 3<sup>e</sup> prépa-métiers). Chaque ressource tient dans un seul fichier : elle s'ouvre dans un navigateur, en ligne ou depuis une clé USB.</p>
+    <div class="grille">
+      <article class="carte">
+        <div class="tags"><span class="tag">3PM</span><span class="tag">Calcul mental</span><span class="tag">Jeu</span></div>
+        <h3>Tuyo le Plombier · Défi Mathador</h3>
+        <p>Un jeu de plateforme rétro : Tuyo saute sous les nombres et les opérations pour atteindre la cible. Plus l'opération est difficile, plus elle rapporte de points, avec des coups de pouce et un journal des calculs à recopier sur la fiche.</p>
+        <a class="btn" href="maths/tuyo-le-plombier/">Jouer</a>
+      </article>
+      <article class="carte vide">
+        <p>D'autres ressources arrivent : activités, automatismes, applis avec leur fiche élève.</p>
+        <a class="btn alt" href="maths/">Voir le catalogue</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="facilitation">
+  <div class="wrap">
+    <h2>Facilitation & pédagogie coopérative</h2>
+    <p class="intro">Ce que j'ai appris à animer en entreprise, je l'utilise en classe : des structures simples qui donnent la parole à chacun.</p>
+    <div class="deux">
+      <div>
+        <h3>En classe</h3>
+        <ul class="points">
+          <li>Des structures coopératives dans chaque séance : préparation individuelle écrite, puis échange en petits groupes avec des rôles tournants.</li>
+          <li>Les <a href="https://www.liberatingstructures.com/" target="_blank" rel="noopener">Liberating Structures</a> adaptées au lycée pro : 1-2-4-All, TRIZ, 15% Solutions…</li>
+          <li>Des aides graduées plutôt que du pas-à-pas, et des élèves qui expliquent leur démarche.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Avec les équipes</h3>
+        <ul class="points">
+          <li>Animation d'ateliers, de rétrospectives et de séminaires.</li>
+          <li>Coaching agile et accompagnement de product managers.</li>
+          <li>Formations entre pairs à la pédagogie coopérative.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contribuer">
+  <div class="wrap">
+    <h2>Contribuer</h2>
+    <p class="intro">Vous êtes prof et vous utilisez une ressource ? Une erreur, une idée, une adaptation pour votre classe : ouvrez un ticket, je l'intègre et la version en ligne se met à jour pour tout le monde.</p>
+    <a class="btn" href="https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose">Proposer une amélioration</a>
+    <p class="intro" style="margin-top:14px;font-size:14px;">Il faut un compte GitHub (gratuit). Les ressources sont librement réutilisables entre collègues, licence CC BY-NC-SA 4.0.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    © Etienne Claverie · Ressources sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · <a href="https://github.com/EtienneClaverie/etienneclaverie.github.io">Code source</a>
+  </div>
+</footer>
+
+</body>
+</html>
