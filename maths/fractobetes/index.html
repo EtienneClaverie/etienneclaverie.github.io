@@ -1,0 +1,890 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractobêtes – Attrape-les toutes !</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14213d; color: #f5f5f5; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 22px; margin: 10px 0 2px; color: #ffd23f; letter-spacing: 2px; text-shadow: 2px 2px #c1121f; text-align: center; }
+  .sous { margin: 0 0 6px; font-size: 13px; color: #c9d6ff; text-align: center; }
+  #wrap { width: min(960px, 98vw); }
+  #scene { position: relative; }
+  canvas#monde { width: 100%; image-rendering: pixelated; border: 4px solid #000; border-radius: 6px; display: block; background: #3d7ee0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; font-size: 14px; }
+  button, select { font-family: inherit; font-size: 15px; padding: 6px 12px; border: 3px solid #000; border-radius: 4px; background: #ffd23f; color: #000; cursor: pointer; font-weight: bold; }
+  button.sec { background: #8ecae6; }
+  button.red { background: #f28482; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  .panel { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-top: 8px; }
+  .box { background: #1f2f57; border: 3px solid #000; border-radius: 6px; padding: 8px 12px; min-height: 90px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; color: #ffd23f; }
+  #journal div, #pieges div { font-size: 15px; line-height: 1.55; }
+  .aide { font-size: 13px; color: #c9d6ff; line-height: 1.5; }
+  .total { font-size: 18px; color: #7bf1a8; font-weight: bold; }
+  #dex { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .slot { background: #14213d; border: 2px solid #000; border-radius: 4px; text-align: center; font-size: 11px; padding: 3px 2px; }
+  .slot canvas { width: 100%; image-rendering: pixelated; display: block; }
+  .slot.ok { background: #2d4a7a; }
+  /* ---- Combat ---- */
+  #combat { position: absolute; inset: 0; display: none; background: rgba(10, 14, 30, .93); border: 4px solid #000; border-radius: 6px; padding: 14px; overflow-y: auto; }
+  #combat.on { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+  #arene { width: 100%; image-rendering: pixelated; border: 3px solid #000; border-radius: 6px; background: linear-gradient(#9bd4ff 0 55%, #6ab04c 55%); }
+  #nomBete { font-size: 20px; color: #ffd23f; margin: 0 0 2px; }
+  .rarete { font-size: 13px; margin: 0 0 10px; color: #c9d6ff; }
+  #defi { background: #f5f5f5; color: #111; border: 3px solid #000; border-radius: 6px; padding: 12px 14px; font-size: 26px; font-weight: bold; text-align: center; }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 4px; font-size: 24px; line-height: 1.15; }
+  .fr > span:first-child { border-bottom: 3px solid currentColor; padding: 0 4px; }
+  .trou { display: inline-block; min-width: 46px; border-bottom: 3px dashed #c1121f; color: #c1121f; }
+  #choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  #choix button { font-size: 20px; padding: 10px; background: #8ecae6; }
+  #saisie { display: none; gap: 8px; margin-top: 10px; }
+  #saisie input { flex: 1; font-family: inherit; font-size: 22px; padding: 6px 10px; border: 3px solid #000; border-radius: 4px; min-width: 0; }
+  #retour { min-height: 48px; margin-top: 10px; font-size: 15px; line-height: 1.45; }
+  .bon { color: #7bf1a8; } .mauvais { color: #ffb4a2; } .indice { color: #ffd23f; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #pad { display: none; justify-content: center; margin: 8px 0; }
+  #pad .g { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 4px; }
+  #pad button { font-size: 20px; padding: 0; }
+  @media (max-width: 760px) {
+    .panel { grid-template-columns: 1fr; }
+    #combat.on { grid-template-columns: 1fr; position: fixed; inset: 0; z-index: 10; border-radius: 0; }
+    #arene { max-width: 200px; margin: 0 auto; display: block; }
+    #dex { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (pointer: coarse) { #pad { display: flex; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>FRACTOBÊTES – ATTRAPE-LES TOUTES !</h1>
+  <p class="sous">Promène-toi dans les hautes herbes. Pour attraper une Fractobête, réussis son défi : fractions, pourcentages, nombres décimaux.</p>
+  <div class="bar">
+    <label>Niveau :
+      <select id="niveau">
+        <option value="0">Découverte</option>
+        <option value="1" selected>Normal</option>
+        <option value="2">Expert</option>
+      </select>
+    </label>
+    <label>Réponses :
+      <select id="mode">
+        <option value="mixte" selected>Mixte (QCM + à taper)</option>
+        <option value="qcm">Toujours au choix</option>
+        <option value="saisie">Toujours à taper</option>
+      </select>
+    </label>
+    <button class="sec" id="btnCarte">🗺️ Nouvelle carte</button>
+    <button class="sec" id="btnSon">🔊 Son</button>
+  </div>
+
+  <div id="scene">
+    <canvas id="monde" width="960" height="540"></canvas>
+    <div id="combat">
+      <div>
+        <canvas id="arene" width="256" height="256"></canvas>
+      </div>
+      <div>
+        <p id="nomBete"></p>
+        <p class="rarete" id="rarete"></p>
+        <div id="defi"></div>
+        <div id="choix"></div>
+        <div id="saisie"><input id="champ" inputmode="decimal" autocomplete="off" placeholder="Ta réponse"><button id="btnLancer">🫧 Lancer</button></div>
+        <div id="retour"></div>
+        <div class="actions">
+          <button class="sec" id="btnIndice">💡 Coup de pouce (−1 pt)</button>
+          <button class="red" id="btnFuir">🏃 Fuir</button>
+          <button id="btnSuite" style="display:none">Continuer ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pad"><div class="g">
+    <span></span><button data-d="haut">▲</button><span></span>
+    <button data-d="gauche">◀</button><button data-d="bas">▼</button><button data-d="droite">▶</button>
+  </div></div>
+
+  <p class="aide">← ↑ → ↓ ou Z Q S D : se déplacer · Au choix : touches 1 à 4 · À taper : Entrée pour lancer la Fractobulle · Échap : fuir</p>
+
+  <div class="panel">
+    <div class="box">
+      <h2>📘 Fractodex <span id="dexCompte">0/12</span></h2>
+      <div id="dex"></div>
+    </div>
+    <div class="box">
+      <h2>📝 Mes captures → à recopier sur ta fiche</h2>
+      <div id="journal"><div class="aide">Aucune capture pour l'instant.</div></div>
+      <div class="total" id="total">Total : 0 point</div>
+    </div>
+  </div>
+  <div class="box" style="margin-top:10px">
+    <h2>⚠️ Mes pièges → à discuter avec la classe</h2>
+    <div id="pieges"><div class="aide">Quand tu tombes dans un piège classique, il s'affiche ici.</div></div>
+  </div>
+  <p class="aide">Points : Fractobête commune 2 pts · rare 4 pts · légendaire 8 pts. −1 pt avec le coup de pouce, −1 pt si tu réussis au 2<sup>e</sup> essai. Après 2 erreurs, la Fractobête s'enfuit et le jeu te montre la correction. La légendaire n'apparaît qu'à partir de 6 espèces attrapées.</p>
+  <p class="aide" style="text-align:center;margin:18px 0 28px;">
+    <a href="../" style="color:#ffd23f;">← Tous les jeux</a> ·
+    Prof ? Une idée, une erreur ? <a href="https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose" style="color:#8ecae6;">Proposer une amélioration</a> (revue le 15 de chaque mois)<br>
+    Créatures, noms et graphismes originaux · CC BY-NC-SA 4.0 · Etienne Claverie
+  </p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ================= Utilitaires =================
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const proche = (x, y) => Math.abs(x - y) < 1e-6;
+  function fmt(x) {
+    const r = Math.round(x * 10000) / 10000;
+    return String(r).replace(".", ",");
+  }
+  const frac = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+  const fracTxt = (a, b) => `${a}/${b}`;
+  const trou = `<span class="trou">…</span>`;
+
+  // ================= Son =================
+  let son = true, actx = null;
+  function bip(freq, dur, type) {
+    if (!son) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "square"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.07, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) { /* pas de son */ }
+  }
+  const melodie = notes => notes.forEach((n, i) => setTimeout(() => bip(n, 0.12), i * 110));
+  $("btnSon").onclick = () => { son = !son; $("btnSon").textContent = son ? "🔊 Son" : "🔇 Son"; };
+
+  // ================= Les Fractobêtes =================
+  const BETES = [
+    { nom: "Demivolt", rare: 0, c1: "#f4d35e", c2: "#ee964b", forme: "blob", emb: "½" },
+    { nom: "Quartilou", rare: 0, c1: "#8ecae6", c2: "#219ebc", forme: "quadru", emb: "¼" },
+    { nom: "Cinquiémouche", rare: 0, c1: "#b5e48c", c2: "#52b69a", forme: "insecte", emb: "⅕" },
+    { nom: "Dixibou", rare: 0, c1: "#cdb4db", c2: "#9d4edd", forme: "oiseau", emb: "⅒" },
+    { nom: "Virgulapin", rare: 0, c1: "#ffc8dd", c2: "#ff8fab", forme: "quadru", emb: "," },
+    { nom: "Centipouf", rare: 0, c1: "#e9edc9", c2: "#a3b18a", forme: "blob", emb: "%" },
+    { nom: "Décimouette", rare: 1, c1: "#f1f3f5", c2: "#4ea8de", forme: "oiseau", emb: "0,1" },
+    { nom: "Vingtétoile", rare: 1, c1: "#ffd6a5", c2: "#ff9f1c", forme: "etoile", emb: "⅟₂₀" },
+    { nom: "Tiercelin", rare: 1, c1: "#a0c4ff", c2: "#3a0ca3", forme: "serpent", emb: "¾" },
+    { nom: "Pourcentaure", rare: 1, c1: "#d4a373", c2: "#7f5539", forme: "quadru", emb: "100" },
+    { nom: "Numérobra", rare: 1, c1: "#90be6d", c2: "#2d6a4f", forme: "serpent", emb: "÷" },
+    { nom: "Fractodon", rare: 2, c1: "#ff595e", c2: "#6a040f", forme: "dino", emb: "∞" }
+  ];
+  const RARETE = ["commune", "rare", "LÉGENDAIRE"];
+  const POINTS = [2, 4, 8];
+
+  const SPRITES = {
+    blob: [
+      "................",
+      "................",
+      ".....kkkkkk.....",
+      "....kaaaaaak....",
+      "...kaaaaaaaak...",
+      "..kaaaaaaaaaak..",
+      "..kaeepaaeepak..",
+      "..kaeepaaeepak..",
+      ".kaaaaaaaaaaaak.",
+      ".kaaaabbbbaaaak.",
+      ".kaaabbbbbbaaak.",
+      ".kaaabbbbbbaaak.",
+      "..kaaabbbbaaak..",
+      "...kaaaaaaaak...",
+      "....kk....kk....",
+      "................"],
+    quadru: [
+      "..k.........k...",
+      ".kak.......kak..",
+      ".kaak.....kaak..",
+      ".kaaakkkkkaaak..",
+      ".kaaaaaaaaaaak..",
+      ".kaeepaaaeepak..",
+      ".kaeepaaaeepak..",
+      ".kaaaaakaaaaak..",
+      "..kaaaaaaaaak...",
+      "..kaabbbbbaakkk.",
+      "..kaabbbbbaaaak.",
+      "..kaabbbbbaaak..",
+      "..kaaaaaaaaak...",
+      "..kak.kak.kak...",
+      "..kk..kk..kk....",
+      "................"],
+    insecte: [
+      "................",
+      "..kk........kk..",
+      ".kbbk......kbbk.",
+      ".kbbbk....kbbbk.",
+      "..kbbbkkkkbbbk..",
+      "...kkaaaaaakk...",
+      "...kaeepeepak...",
+      "...kaeepeepak...",
+      "...kaaaaaaaak...",
+      "..kkaabbbbaakk..",
+      ".kbkaabbbbaakbk.",
+      ".kbkaaaaaaaakbk.",
+      "..k.kaaaaaak.k..",
+      "....kak..kak....",
+      "....kk....kk....",
+      "................"],
+    oiseau: [
+      "................",
+      "......kkkk......",
+      ".....kaaaak.....",
+      "....kaaaaaak....",
+      "....kaeepaakkk..",
+      "....kaeepaakbbk.",
+      "....kaaaaaakkk..",
+      "...kaaaaaaak....",
+      "..kbaaaaaaaak...",
+      ".kbbaaaaaaaak...",
+      ".kbbbaaaaaaak...",
+      "..kbbaaaaaak....",
+      "...kkaaaaakk....",
+      ".....kk.kk......",
+      ".....k...k......",
+      "................"],
+    serpent: [
+      "................",
+      ".........kkkk...",
+      "........kaaaak..",
+      ".......kaeepak..",
+      ".......kaeepak..",
+      ".......kaaaaak..",
+      "........kaabk...",
+      ".......kaabk....",
+      "......kaabk.....",
+      ".....kaabk......",
+      "....kaabk..kk...",
+      "...kaabkkkkaak..",
+      "...kaabbbbbaak..",
+      "....kaaaaaaak...",
+      ".....kkkkkkk....",
+      "................"],
+    etoile: [
+      ".......kk.......",
+      "......kaak......",
+      "......kaak......",
+      ".....kaaaak.....",
+      "kkkkkaaaaaakkkkk",
+      ".kaaaaaaaaaaaak.",
+      "..kaaeepaeepak..",
+      "...kaeepaeepk...",
+      "...kaaaaaaaak...",
+      "..kaaabbbbaaak..",
+      "..kaabk..kbaak..",
+      ".kaabk....kbaak.",
+      ".kabk......kbak.",
+      ".kk..........kk.",
+      "................",
+      "................"],
+    dino: [
+      ".........kkkk...",
+      "....k.k.kaaaak..",
+      "...kbkbkaeepak..",
+      "...kbbbkaeepak..",
+      "..kbbbbkaaaaakk.",
+      "..kbbbkaaaaaaak.",
+      ".kbbbkaaaaakkk..",
+      ".kbbkaaaaaak....",
+      "kbbkaaaaaaak....",
+      "kbkaaaabbaak....",
+      "kbkaaabbbbak....",
+      ".kkaaabbbbak....",
+      "...kaaaaaaak....",
+      "...kak..kak.....",
+      "...kk...kk......",
+      "................"]
+  };
+
+  function dessinerBete(ctx, b, x, y, taille, silhouette, cligne) {
+    const map = SPRITES[b.forme], px = taille / 16;
+    for (let r = 0; r < 16; r++) {
+      const ligne = (map[r] || "").padEnd(16, ".");
+      for (let c = 0; c < 16; c++) {
+        const ch = ligne[c];
+        if (ch === ".") continue;
+        let col;
+        if (silhouette) col = ch === "k" ? "#0b0f1e" : "#3b4466";
+        else col = { k: "#111", a: b.c1, b: b.c2, e: cligne ? b.c1 : "#fff", p: cligne ? "#111" : "#111" }[ch];
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.floor(x + c * px), Math.floor(y + r * px), Math.ceil(px), Math.ceil(px));
+      }
+    }
+  }
+
+  // ================= Générateur de défis =================
+  // Fractions dont l'écriture en pourcentage tombe juste (ou à 0,5 près en Expert)
+  const DENOMS = [[2, 4, 5, 10, 100], [2, 4, 5, 10, 20, 25, 50], [4, 5, 8, 20, 25, 50]];
+  function tirerFraction(niv) {
+    const b = pick(DENOMS[niv]);
+    let a = rnd(1, b - 1);
+    if (b === 100) a = pick([1, 5, 7, 12, 25, 30, 45, 60, 75, 99]);
+    return { a, b, d: a / b, p: a * 100 / b };
+  }
+  function distracteurs(rep, cands) {
+    const out = [], vus = [rep];
+    for (const c of cands) {
+      if (!isFinite(c) || c <= 0) continue;
+      if ((fmt(c).split(",")[1] || "").length > 3) continue;
+      if (vus.some(v => proche(v, c))) continue;
+      vus.push(c); out.push(c);
+      if (out.length === 3) break;
+    }
+    const secours = [rep * 2, rep / 2, rep + 10, rep * 10, rep + 1];
+    for (const c of secours) {
+      if (out.length === 3) break;
+      if (c > 0 && !vus.some(v => proche(v, c))) { vus.push(c); out.push(c); }
+    }
+    return out;
+  }
+  const decolle = (a, b) => parseFloat(`${a}.${b}`); // le piège « 2/5 = 2,5 »
+
+  function genererDefi(niv, bete) {
+    let types;
+    if (niv === 0) types = ["A", "A", "C", "D", "E"];
+    else if (niv === 1) types = ["A", "A", "B", "C", "D", "E", "E"];
+    else types = ["A", "B", "C", "D", "E", "F", "F"];
+    if (bete.rare === 2) types = niv === 0 ? ["A", "B"] : ["B", "F", "A"];
+    const t = pick(types);
+    let f = tirerFraction(niv);
+    while (t === "B" && f.b === 100) f = tirerFraction(niv);
+    const { a, b, d, p } = f;
+    const trace = `${fracTxt(a, b)} = ${fmt(d)} = ${fmt(p)} %`;
+    const methode = `${fracTxt(a, b)} = ${a} ÷ ${b} = ${fmt(d)}, et ${fmt(d)} × 100 = ${fmt(p)}, donc ${fracTxt(a, b)} = ${fmt(p)} %.`;
+    const versCent = (100 % b === 0)
+      ? `Fabrique une fraction sur 100 : ${fracTxt(a, b)} = ${a} × ${100 / b} / ${b} × ${100 / b} = ${fmt(p)}/100.`
+      : `Calcule ${a} ÷ ${b} (c'est le nombre décimal), puis multiplie par 100.`;
+
+    if (t === "A") {
+      return {
+        texte: `${frac(a, b)} = ${trou} %`, rep: p, unite: " %", trace,
+        indice: versCent, correction: methode,
+        qcm: distracteurs(p, [decolle(a, b), d, b * 100 / a, p / 10, p * 10]),
+        piege(v) {
+          if (proche(v, decolle(a, b))) return `Piège classique ! ${fracTxt(a, b)} ne veut pas dire ${a},${b} %. La barre de fraction veut dire « divisé par » : ${a} ÷ ${b}.`;
+          if (proche(v, d)) return `Tu as trouvé le nombre décimal ${fmt(d)}. Pour l'écrire en pourcentage, il reste à multiplier par 100.`;
+          if (proche(v, b * 100 / a)) return `Tu as divisé dans le mauvais sens : c'est ${a} ÷ ${b}, pas ${b} ÷ ${a}.`;
+          if (proche(v, p / 10) || proche(v, p * 10)) return `Presque : regarde où tu as mis la virgule. Un pourcentage, c'est une fraction sur 100.`;
+          return null;
+        }
+      };
+    }
+    if (t === "B") {
+      return {
+        texte: `${fmt(p)} % = ${frac('<span class="trou">…</span>', b)}`, rep: a, unite: "", trace,
+        indice: `${fmt(p)} % veut dire ${fmt(p)}/100. Quel nombre faut-il mettre en haut pour avoir la même valeur avec ${b} en bas ? Tu peux calculer ${fmt(p / 100)} × ${b}.`,
+        correction: `${fmt(p)} % = ${fmt(p)}/100 = ${fmt(d)}, et ${fmt(d)} × ${b} = ${a}, donc ${fmt(p)} % = ${fracTxt(a, b)}.`,
+        qcm: distracteurs(a, [p, p / 10, b - a, a + 1, a * 2]),
+        piege(v) {
+          if (proche(v, a)) return null;
+          if (proche(v, p)) return `${fmt(p)} % = ${fmt(p)}/100, oui. Mais ici le dénominateur est ${b}, pas 100 : il faut une fraction égale avec ${b} en bas.`;
+          if (proche(v, b - a)) return `Tu as trouvé la part qui manque pour faire 100 %. On cherche la part elle-même.`;
+          return null;
+        }
+      };
+    }
+    if (t === "C") {
+      return {
+        texte: `${fmt(d)} = ${trou} %`, rep: p, unite: " %", trace,
+        indice: `Pour passer d'un nombre décimal à un pourcentage, on multiplie par 100 : la virgule se décale de 2 rangs vers la droite.`,
+        correction: `${fmt(d)} × 100 = ${fmt(p)}, donc ${fmt(d)} = ${fmt(p)} %.`,
+        qcm: distracteurs(p, [d, d * 10, p * 10, p / 10]),
+        piege(v) {
+          if (proche(v, d)) return `${fmt(d)} % est 100 fois plus petit que ${fmt(d)}. Multiplie par 100 pour garder la même valeur.`;
+          if (proche(v, d * 10)) return `Tu as multiplié par 10. Pour un pourcentage, c'est × 100 : la virgule bouge de 2 rangs.`;
+          return null;
+        }
+      };
+    }
+    if (t === "D") {
+      return {
+        texte: `${fmt(p)} % = ${trou} <span style="font-size:15px">(nombre décimal)</span>`, rep: d, unite: "", trace,
+        indice: `${fmt(p)} % veut dire ${fmt(p)}/100 : divise par 100, la virgule se décale de 2 rangs vers la gauche.`,
+        correction: `${fmt(p)} ÷ 100 = ${fmt(d)}, donc ${fmt(p)} % = ${fmt(d)}.`,
+        qcm: distracteurs(d, [p, p / 10, p / 1000, d * 10]),
+        piege(v) {
+          if (proche(v, p)) return `Le symbole % compte : ${fmt(p)} % = ${fmt(p)} ÷ 100.`;
+          if (proche(v, p / 10)) return `Tu as divisé par 10. Pour enlever le %, on divise par 100 : 2 rangs.`;
+          if (proche(v, p / 1000)) return `Un rang de trop ! On divise par 100, pas par 1000.`;
+          return null;
+        }
+      };
+    }
+    if (t === "E") {
+      return {
+        texte: `${frac(a, b)} = ${trou} <span style="font-size:15px">(nombre décimal)</span>`, rep: d, unite: "", trace,
+        indice: `La barre de fraction veut dire « divisé par » : calcule ${a} ÷ ${b}.` + (100 % b === 0 ? ` Astuce : ${fracTxt(a, b)} = ${fmt(p)}/100.` : ""),
+        correction: `${a} ÷ ${b} = ${fmt(d)}, donc ${fracTxt(a, b)} = ${fmt(d)}.`,
+        qcm: distracteurs(d, [decolle(a, b), b / a, d * 10, p]),
+        piege(v) {
+          if (proche(v, decolle(a, b))) return `Piège classique ! ${fracTxt(a, b)} n'est pas ${a},${b}. La barre veut dire « divisé par » : ${a} ÷ ${b}.`;
+          if (proche(v, b / a)) return `Mauvais sens : c'est ${a} ÷ ${b}, le nombre du haut divisé par celui du bas.`;
+          if (proche(v, d * 10)) return `Regarde la virgule : ${a} ÷ ${b} = ${fmt(d)}. Vérifie en estimant : ${fracTxt(a, b)} est plus petit que 1.`;
+          if (proche(v, p)) return `Ça, c'est le pourcentage (${fmt(p)} %). On demande le nombre décimal.`;
+          return null;
+        }
+      };
+    }
+    // F : pourcentage d'une quantité
+    const choix = pick([[10, 10, 1], [20, 5, 1], [25, 4, 1], [50, 2, 1], [75, 4, 3], [5, 20, 1], [40, 5, 2]]);
+    const [pc, den, num] = choix;
+    const q = den * rnd(2, 12);
+    const r = q / den * num;
+    return {
+      texte: `${pc} % de ${q} = ${trou}`, rep: r, unite: "", trace: `${pc} % de ${q} = ${fracTxt(num, den)} de ${q} = ${fmt(r)}`,
+      indice: `${pc} % = ${fracTxt(num, den)}. Prendre ${fracTxt(num, den)} de ${q}, c'est ${q} ÷ ${den}` + (num > 1 ? ` × ${num}.` : "."),
+      correction: `${pc} % = ${fracTxt(num, den)}, et ${q} ÷ ${den}` + (num > 1 ? ` × ${num}` : "") + ` = ${fmt(r)}.`,
+      qcm: distracteurs(r, [q - pc, pc * q / 10, q / pc, q * pc, q / den]),
+      piege(v) {
+        if (proche(v, r)) return null;
+        if (proche(v, q - pc)) return `On ne soustrait pas ${pc} : ${pc} % de ${q}, c'est une part de ${q}.`;
+        if (proche(v, pc * q / 10)) return `Presque : ${pc} % = ${pc}/100, il faut diviser par 100, pas par 10.`;
+        if (proche(v, pc * q)) return `Tu as oublié le « sur 100 » : ${pc} % = ${pc}/100.`;
+        return null;
+      }
+    };
+  }
+
+  // ================= Le monde en cubes =================
+  const cv = $("monde"), ctx = cv.getContext("2d");
+  const W = 960, H = 540, T = 32, MW = 90, MH = 64;
+  // tuiles : 0 herbe, 1 hautes herbes, 2 eau, 3 sable, 4 arbre, 5 rocher, 6 fleurs
+  let carte = [], seed = 1;
+  function hash(x, y, s) {
+    let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177 | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function bruit(x, y, s) {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const v00 = hash(x0, y0, s), v10 = hash(x0 + 1, y0, s), v01 = hash(x0, y0 + 1, s), v11 = hash(x0 + 1, y0 + 1, s);
+    return (v00 * (1 - sx) + v10 * sx) * (1 - sy) + (v01 * (1 - sx) + v11 * sx) * sy;
+  }
+  const fbm = (x, y, s) => (bruit(x, y, s) * 0.6 + bruit(x * 2, y * 2, s + 7) * 0.3 + bruit(x * 4, y * 4, s + 13) * 0.1);
+  const marchable = t => t === 0 || t === 1 || t === 3 || t === 6;
+
+  function genererCarte() {
+    for (let essai = 0; essai < 30; essai++) {
+      seed = rnd(1, 99999);
+      carte = [];
+      for (let y = 0; y < MH; y++) {
+        const ligne = [];
+        for (let x = 0; x < MW; x++) {
+          const e = fbm(x / 11, y / 11, seed), m = fbm(x / 8, y / 8, seed + 101), r = hash(x, y, seed + 5);
+          let t;
+          if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) t = 4;
+          else if (e < 0.36) t = 2;
+          else if (e < 0.40) t = 3;
+          else if (e > 0.70 && r < 0.45) t = r < 0.12 ? 5 : 4;
+          else if (m > 0.54) t = 1;
+          else if (r < 0.05) t = 4;
+          else if (r < 0.10) t = 6;
+          else t = 0;
+          ligne.push(t);
+        }
+        carte.push(ligne);
+      }
+      // point de départ + zone accessible
+      let depart = null;
+      for (let rayon = 0; rayon < 30 && !depart; rayon++)
+        for (let dy = -rayon; dy <= rayon && !depart; dy++)
+          for (let dx = -rayon; dx <= rayon && !depart; dx++) {
+            const x = (MW >> 1) + dx, y = (MH >> 1) + dy;
+            if (carte[y] && carte[y][x] === 0) depart = { x, y };
+          }
+      if (!depart) continue;
+      const vu = new Set([depart.x + "," + depart.y]), file = [depart];
+      let herbes = 0;
+      while (file.length) {
+        const { x, y } = file.pop();
+        if (carte[y][x] === 1) herbes++;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, k = nx + "," + ny;
+          if (!vu.has(k) && carte[ny] && marchable(carte[ny][nx])) { vu.add(k); file.push({ x: nx, y: ny }); }
+        }
+      }
+      if (vu.size > 900 && herbes > 120) return depart;
+    }
+    return { x: MW >> 1, y: MH >> 1 };
+  }
+
+  const joueur = { x: 0, y: 0, px: 0, py: 0, dir: "bas", bouge: 0, dx: 0, dy: 0, pas: 0, calme: 0 };
+  function placerJoueur(p) {
+    Object.assign(joueur, { x: p.x, y: p.y, px: p.x * T, py: p.y * T, bouge: 0, calme: 3 });
+  }
+
+  // Couleurs des cubes
+  const C = {
+    herbe: ["#6ab04c", "#63a646"], hautes: "#3e8e2f", eau: ["#3d7ee0", "#4b8cf0"], sable: ["#e8d48b", "#dfca7e"],
+    tronc: "#7a4a24", feuilles: ["#2f7d32", "#256629", "#3f9a43"], roc: ["#9aa0a6", "#6f757b", "#b5bac0"]
+  };
+
+  function sol(t, x, y, sx, sy, temps) {
+    const v = hash(x, y, seed + 9) < 0.5 ? 0 : 1;
+    if (t === 2) {
+      ctx.fillStyle = C.eau[v]; ctx.fillRect(sx, sy, T, T);
+      ctx.fillStyle = "rgba(255,255,255,.35)";
+      const o = Math.floor((temps / 12 + x * 3 + y * 5) % 24);
+      ctx.fillRect(sx + o % T, sy + 10, 8, 2); ctx.fillRect(sx + (o + 14) % T, sy + 22, 6, 2);
+      return;
+    }
+    if (t === 3) { ctx.fillStyle = C.sable[v]; ctx.fillRect(sx, sy, T, T); return; }
+    ctx.fillStyle = C.herbe[v]; ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(sx + 6 + v * 12, sy + 8, 3, 3); ctx.fillRect(sx + 20 - v * 8, sy + 22, 3, 3);
+    if (t === 6) {
+      const cols = ["#ff595e", "#ffca3a", "#ffffff", "#c77dff"];
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = cols[Math.floor(hash(x, y, seed + i) * 4)];
+        ctx.fillRect(sx + 5 + i * 9, sy + 6 + ((i * 11 + x) % 18), 4, 4);
+      }
+    }
+  }
+  function objet(t, x, y, sx, sy, temps) {
+    if (t === 1) {
+      const vent = Math.round(Math.sin(temps / 20 + x * 0.7 + y * 0.3) * 1.5);
+      ctx.fillStyle = C.hautes;
+      for (let i = 0; i < 5; i++) {
+        const bx = sx + 2 + i * 6, h = 14 + ((i * 7 + x + y) % 6);
+        ctx.fillRect(bx + vent, sy + T - h, 4, h);
+      }
+      ctx.fillStyle = "#56b043";
+      for (let i = 0; i < 4; i++) ctx.fillRect(sx + 5 + i * 6 + vent, sy + T - 12 - (i % 2) * 3, 3, 8);
+    } else if (t === 4) {
+      ctx.fillStyle = C.tronc; ctx.fillRect(sx + 11, sy + 12, 10, 20);
+      ctx.fillStyle = C.feuilles[1]; ctx.fillRect(sx - 2, sy - 8, T + 4, 22);   // face avant
+      ctx.fillStyle = C.feuilles[0]; ctx.fillRect(sx - 2, sy - 22, T + 4, 16);  // dessus
+      ctx.fillStyle = C.feuilles[2]; ctx.fillRect(sx + 4, sy - 18, 8, 6); ctx.fillRect(sx + 18, sy - 14, 6, 4);
+      ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 2; ctx.strokeRect(sx - 2, sy - 22, T + 4, 38);
+    } else if (t === 5) {
+      ctx.fillStyle = C.roc[1]; ctx.fillRect(sx + 2, sy + 10, T - 4, 20);
+      ctx.fillStyle = C.roc[0]; ctx.fillRect(sx + 2, sy, T - 4, 14);
+      ctx.fillStyle = C.roc[2]; ctx.fillRect(sx + 6, sy + 3, 8, 4);
+      ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2; ctx.strokeRect(sx + 2, sy, T - 4, 30);
+    }
+  }
+  function dessinerJoueur(sx, sy, temps) {
+    const marche = joueur.bouge ? Math.floor(temps / 6) % 2 : 0;
+    const y0 = sy - 6 - marche;
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(sx + 6, sy + 26, 20, 5);
+    ctx.fillStyle = "#264653"; ctx.fillRect(sx + 9, y0 + 24, 6, 8 + marche); ctx.fillRect(sx + 17, y0 + 24, 6, 8 - marche + 1); // jambes
+    ctx.fillStyle = "#f77f00"; ctx.fillRect(sx + 7, y0 + 12, 18, 13);                // veste
+    ctx.fillStyle = "#6d4c41"; if (joueur.dir === "haut") ctx.fillRect(sx + 8, y0 + 13, 16, 10); // sac
+    ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx + 9, y0 + 1, 14, 12);                 // tête
+    ctx.fillStyle = "#1d3557"; ctx.fillRect(sx + 8, y0 - 1, 16, 5);                  // bonnet
+    ctx.fillStyle = "#e63946"; ctx.fillRect(sx + 8, y0 + 3, 16, 2);
+    ctx.fillStyle = "#111";
+    if (joueur.dir === "bas") { ctx.fillRect(sx + 12, y0 + 7, 2, 3); ctx.fillRect(sx + 18, y0 + 7, 2, 3); }
+    if (joueur.dir === "gauche") ctx.fillRect(sx + 10, y0 + 7, 2, 3);
+    if (joueur.dir === "droite") ctx.fillRect(sx + 20, y0 + 7, 2, 3);
+    ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.strokeRect(sx + 7, y0 - 1, 18, 26);
+  }
+
+  // ================= Déplacements =================
+  const touches = new Set();
+  const DIRS = { haut: [0, -1], bas: [0, 1], gauche: [-1, 0], droite: [1, 0] };
+  const CLE = { ArrowUp: "haut", ArrowDown: "bas", ArrowLeft: "gauche", ArrowRight: "droite", z: "haut", w: "haut", s: "bas", q: "gauche", a: "gauche", d: "droite" };
+  window.addEventListener("keydown", e => {
+    if (combat.actif) { toucheCombat(e); return; }
+    const d = CLE[e.key] || CLE[e.key.toLowerCase()];
+    if (d) { touches.add(d); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", e => { const d = CLE[e.key] || CLE[(e.key || "").toLowerCase()]; if (d) touches.delete(d); });
+  document.querySelectorAll("#pad button").forEach(b => {
+    const d = b.dataset.d;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); touches.add(d); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => touches.delete(d)));
+  });
+
+  function majJoueur() {
+    if (combat.actif || transition > 0) return;
+    if (joueur.bouge) {
+      joueur.px += joueur.dx * 4; joueur.py += joueur.dy * 4; joueur.bouge -= 4;
+      if (joueur.bouge <= 0) {
+        joueur.bouge = 0; joueur.px = joueur.x * T; joueur.py = joueur.y * T;
+        if (joueur.calme > 0) joueur.calme--;
+        if (carte[joueur.y][joueur.x] === 1 && joueur.calme === 0 && Math.random() < 0.13) declencherRencontre();
+      }
+      return;
+    }
+    const d = ["haut", "bas", "gauche", "droite"].find(k => touches.has(k));
+    if (!d) return;
+    joueur.dir = d;
+    const [dx, dy] = DIRS[d], nx = joueur.x + dx, ny = joueur.y + dy;
+    if (carte[ny] && marchable(carte[ny][nx])) {
+      joueur.x = nx; joueur.y = ny; joueur.dx = dx; joueur.dy = dy; joueur.bouge = T;
+    }
+  }
+
+  // ================= Rendu du monde =================
+  let temps = 0, transition = 0;
+  function dessinerMonde() {
+    const camX = Math.max(0, Math.min(MW * T - W, joueur.px + T / 2 - W / 2));
+    const camY = Math.max(0, Math.min(MH * T - H, joueur.py + T / 2 - H / 2));
+    const x0 = Math.floor(camX / T), y0 = Math.floor(camY / T);
+    for (let y = y0; y <= y0 + Math.ceil(H / T) + 1; y++)
+      for (let x = x0; x <= x0 + Math.ceil(W / T); x++)
+        if (carte[y] && carte[y][x] !== undefined) sol(carte[y][x], x, y, Math.round(x * T - camX), Math.round(y * T - camY), temps);
+    const jy = Math.round(joueur.py / T);
+    for (let y = y0; y <= y0 + Math.ceil(H / T) + 1; y++) {
+      for (let x = x0; x <= x0 + Math.ceil(W / T); x++)
+        if (carte[y] && carte[y][x] !== undefined) objet(carte[y][x], x, y, Math.round(x * T - camX), Math.round(y * T - camY), temps);
+      if (y === jy) {
+        dessinerJoueur(Math.round(joueur.px - camX), Math.round(joueur.py - camY), temps);
+        // les hautes herbes repassent devant les jambes
+        if (carte[joueur.y][joueur.x] === 1 && !joueur.bouge) {
+          ctx.fillStyle = C.hautes;
+          const sx = Math.round(joueur.px - camX), sy = Math.round(joueur.py - camY);
+          for (let i = 0; i < 5; i++) ctx.fillRect(sx + 2 + i * 6, sy + T - 12, 4, 12);
+        }
+      }
+    }
+    // HUD
+    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(8, 8, 360, 30);
+    ctx.fillStyle = "#ffd23f"; ctx.font = "bold 16px Courier New"; ctx.textAlign = "left";
+    ctx.fillText(`📘 Fractodex ${nbEspeces()}/12   ⭐ ${score} pts`, 16, 29);
+    if (nbEspeces() === 0 && temps < 600) {
+      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(W / 2 - 250, H - 56, 500, 36);
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+      ctx.fillText("Marche dans les hautes herbes pour trouver des Fractobêtes !", W / 2, H - 32);
+    }
+    if (transition > 0) {
+      ctx.fillStyle = (Math.floor(transition / 5) % 2) ? "rgba(0,0,0,.85)" : "rgba(255,255,255,.75)";
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // ================= Collection et score =================
+  const attrapees = BETES.map(() => 0);
+  let score = 0;
+  const nbEspeces = () => attrapees.filter(n => n > 0).length;
+  const miniCanvas = [];
+  function construireDex() {
+    const dex = $("dex"); dex.innerHTML = "";
+    BETES.forEach((b, i) => {
+      const s = document.createElement("div"); s.className = "slot";
+      const c = document.createElement("canvas"); c.width = 48; c.height = 48;
+      const n = document.createElement("div");
+      s.append(c, n); dex.append(s); miniCanvas[i] = { s, c, n };
+    });
+    majDex();
+  }
+  function majDex() {
+    BETES.forEach((b, i) => {
+      const { s, c, n } = miniCanvas[i], g = c.getContext("2d");
+      g.clearRect(0, 0, 48, 48);
+      dessinerBete(g, b, 0, 0, 48, attrapees[i] === 0, false);
+      s.classList.toggle("ok", attrapees[i] > 0);
+      n.textContent = attrapees[i] ? `${b.nom}${attrapees[i] > 1 ? " ×" + attrapees[i] : ""}` : "???";
+    });
+    $("dexCompte").textContent = `${nbEspeces()}/12`;
+    $("total").textContent = `Total : ${score} point${score > 1 ? "s" : ""}`;
+  }
+  let nbJournal = 0, nbPieges = 0;
+  function ajouterJournal(texte) {
+    if (!nbJournal) $("journal").innerHTML = "";
+    nbJournal++;
+    const d = document.createElement("div"); d.textContent = texte; $("journal").prepend(d);
+  }
+  function ajouterPiege(texte) {
+    if (!nbPieges) $("pieges").innerHTML = "";
+    nbPieges++;
+    const d = document.createElement("div"); d.textContent = texte; $("pieges").prepend(d);
+  }
+
+  // ================= Combat / capture =================
+  const combat = { actif: false };
+  const arene = $("arene").getContext("2d");
+
+  function choisirBete() {
+    const pool = [];
+    BETES.forEach((b, i) => {
+      if (b.rare === 2 && nbEspeces() < 6) return;
+      const poids = [10, 3, 1][b.rare];
+      for (let k = 0; k < poids; k++) pool.push(i);
+    });
+    return pick(pool);
+  }
+
+  function declencherRencontre() {
+    touches.clear();
+    transition = 30;
+    melodie([392, 330, 392, 523]);
+    setTimeout(ouvrirCombat, 520);
+  }
+
+  function ouvrirCombat() {
+    const i = choisirBete(), b = BETES[i];
+    const niv = +$("niveau").value, mode = $("mode").value;
+    const defi = genererDefi(niv, b);
+    let enQcm = mode === "qcm" || (mode === "mixte" && b.rare === 0);
+    Object.assign(combat, { actif: true, i, b, defi, enQcm, essais: 0, indice: false, fini: false, anim: null, t: 0 });
+    $("nomBete").textContent = `${b.nom} ${b.emb}`;
+    $("rarete").textContent = `Une Fractobête ${RARETE[b.rare]} sauvage apparaît !` + (attrapees[i] ? " (déjà dans ton Fractodex)" : " (nouvelle espèce !)");
+    $("defi").innerHTML = defi.texte;
+    $("retour").innerHTML = enQcm ? "Choisis la bonne réponse pour lancer ta Fractobulle." : "Tape ta réponse, puis lance ta Fractobulle.";
+    $("btnIndice").disabled = false; $("btnFuir").style.display = ""; $("btnSuite").style.display = "none";
+    const choix = $("choix"); choix.innerHTML = "";
+    if (enQcm) {
+      const options = [defi.rep, ...defi.qcm].sort(() => Math.random() - 0.5);
+      options.forEach((v, k) => {
+        const bt = document.createElement("button");
+        bt.textContent = `${k + 1}. ${fmt(v)}${defi.unite}`;
+        bt.onclick = () => repondre(v, bt);
+        choix.append(bt);
+      });
+      choix.style.display = "grid"; $("saisie").style.display = "none";
+    } else {
+      choix.style.display = "none"; $("saisie").style.display = "flex";
+      $("champ").value = ""; setTimeout(() => $("champ").focus(), 50);
+    }
+    $("combat").classList.add("on");
+    bip(660, 0.15, "triangle");
+  }
+
+  function lireSaisie() {
+    const brut = $("champ").value.trim().replace(/\s/g, "").replace("%", "").replace(",", ".");
+    if (!/^-?\d*\.?\d+$/.test(brut)) {
+      $("retour").innerHTML = `<span class="indice">Écris un nombre, par exemple 40 ou 0,4.</span>`;
+      return;
+    }
+    repondre(parseFloat(brut), null);
+  }
+  $("btnLancer").onclick = lireSaisie;
+  $("champ").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); lireSaisie(); } });
+
+  function toucheCombat(e) {
+    if (e.key === "Escape") { fuir(); return; }
+    if (combat.fini && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fermerCombat(); return; }
+    if (combat.enQcm && !combat.fini && /^[1-4]$/.test(e.key)) {
+      const bt = $("choix").children[+e.key - 1];
+      if (bt && !bt.disabled) bt.click();
+    }
+  }
+
+  function repondre(v, bouton) {
+    if (combat.fini || (combat.anim && combat.anim !== "secoue")) return;
+    const { defi, b } = combat;
+    combat.essais++;
+    if (proche(v, defi.rep)) {
+      combat.anim = "capture"; combat.t = 0;
+      $("retour").innerHTML = `<span class="bon">Bien vu ! Tu lances ta Fractobulle…</span>`;
+      melodie([523, 659, 784]);
+      setTimeout(() => reussite(), 1500);
+      return;
+    }
+    const msg = defi.piege(v);
+    if (msg) ajouterPiege(`${fmt(v)}${defi.unite} au lieu de ${fmt(defi.rep)}${defi.unite} → ${msg}`);
+    if (bouton) bouton.disabled = true;
+    if (combat.essais >= 2) {
+      combat.anim = "fuite"; combat.t = 0; combat.fini = true;
+      $("retour").innerHTML = `<span class="mauvais">Raté ! ${b.nom} s'enfuit…</span><br>Correction : ${defi.correction}`;
+      bip(200, 0.3, "sawtooth");
+      ajouterJournal(`✗ ${b.nom} s'est enfuie · correction : ${defi.trace}`);
+      finCombat();
+    } else {
+      combat.anim = "secoue"; combat.t = 0;
+      $("retour").innerHTML = `<span class="mauvais">La Fractobulle éclate ! ${msg ? msg : "Ce n'est pas la bonne réponse."}</span><br><span class="indice">Encore un essai.</span>`;
+      bip(220, 0.2, "sawtooth");
+      if (!combat.enQcm) { $("champ").select(); }
+    }
+  }
+
+  function reussite() {
+    const { i, b, defi } = combat;
+    let pts = POINTS[b.rare];
+    if (combat.indice) pts--;
+    if (combat.essais > 1) pts--;
+    pts = Math.max(1, pts);
+    const nouvelle = attrapees[i] === 0;
+    attrapees[i]++; score += pts; combat.fini = true; combat.anim = "attrapee";
+    ajouterJournal(`🫧 ${b.nom} : ${defi.trace}  (+${pts} pt${pts > 1 ? "s" : ""})`);
+    $("retour").innerHTML = `<span class="bon">Attrapée ! ${b.nom} rejoint ton Fractodex${nouvelle ? " (nouvelle espèce)" : ""}. +${pts} pt${pts > 1 ? "s" : ""}</span><br>À recopier : ${defi.trace}`;
+    melodie(b.rare === 2 ? [523, 659, 784, 1046, 784, 1046] : [523, 659, 784, 1046]);
+    majDex();
+    if (nbEspeces() === 12 && nouvelle) $("retour").innerHTML += `<br><span class="indice">🏆 FRACTODEX COMPLET ! Montre ton écran au prof.</span>`;
+    finCombat();
+  }
+  function finCombat() {
+    $("btnIndice").disabled = true; $("btnFuir").style.display = "none";
+    $("btnSuite").style.display = ""; $("btnSuite").focus();
+    $("choix").querySelectorAll("button").forEach(bt => bt.disabled = true);
+  }
+  function fuir() {
+    if (combat.fini) { fermerCombat(); return; }
+    ajouterJournal(`🏃 Tu as fui ${combat.b.nom} · réponse : ${combat.defi.trace}`);
+    fermerCombat();
+  }
+  function fermerCombat() {
+    combat.actif = false; combat.anim = null;
+    $("combat").classList.remove("on");
+    joueur.calme = 4;
+    if (document.activeElement) document.activeElement.blur();
+  }
+  $("btnFuir").onclick = fuir;
+  $("btnSuite").onclick = fermerCombat;
+  $("btnIndice").onclick = () => {
+    if (combat.fini) return;
+    combat.indice = true; $("btnIndice").disabled = true;
+    $("retour").innerHTML = `<span class="indice">💡 ${combat.defi.indice}</span>`;
+  };
+
+  function dessinerArene() {
+    if (!combat.actif) return;
+    const g = arene, b = combat.b, t = ++combat.t;
+    g.clearRect(0, 0, 256, 256);
+    g.fillStyle = "#4f8f3a"; g.beginPath(); g.ellipse(128, 206, 96, 22, 0, 0, Math.PI * 2); g.fill();
+    let ech = 1, dx = 0, dy = Math.round(Math.sin(t / 14) * 3), alpha = 1;
+    if (combat.anim === "secoue" && t < 30) dx = Math.round(Math.sin(t) * 6);
+    if (combat.anim === "fuite") { dx = Math.min(300, t * 6); alpha = Math.max(0, 1 - t / 40); }
+    const bulle = combat.anim === "capture" || combat.anim === "attrapee";
+    if (bulle) {
+      const k = combat.anim === "attrapee" ? 1 : Math.min(1, t / 40);
+      ech = 1 - 0.75 * k;
+    }
+    g.globalAlpha = alpha;
+    const taille = 160 * ech;
+    if (!(combat.anim === "attrapee")) dessinerBete(g, b, 128 - taille / 2 + dx, 200 - taille + dy, taille, false, t % 120 < 6);
+    g.globalAlpha = 1;
+    if (bulle) {
+      const k = Math.min(1, t / 25), bx = 128, by = 230 - 110 * k;
+      const wob = combat.anim === "attrapee" ? 0 : Math.sin(t / 3) * 3 * (t > 40 ? 1 : 0);
+      g.fillStyle = "rgba(160,220,255,.45)"; g.strokeStyle = "#e0f4ff"; g.lineWidth = 3;
+      g.beginPath(); g.arc(bx + wob, by, 30, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = "#fff"; g.font = "bold 24px Courier New"; g.textAlign = "center"; g.fillText("%", bx + wob, by + 8);
+      g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(bx - 16 + wob, by - 18, 8, 5);
+      if (combat.anim === "attrapee") {
+        g.fillStyle = "#ffd23f"; g.font = "bold 20px Courier New";
+        g.fillText("✦ ATTRAPÉE ! ✦", 128, 40 + Math.sin(t / 6) * 3);
+      }
+    }
+  }
+
+  // ================= Boucle =================
+  function boucle() {
+    temps++;
+    if (transition > 0) transition--;
+    majJoueur();
+    dessinerMonde();
+    dessinerArene();
+    requestAnimationFrame(boucle);
+  }
+  $("btnCarte").onclick = () => { placerJoueur(genererCarte()); $("btnCarte").blur(); };
+  $("niveau").onchange = e => e.target.blur();
+  $("mode").onchange = e => e.target.blur();
+
+  // Exposé pour les tests automatiques uniquement
+  window.__fracto = { genererDefi, BETES, fmt, carte: () => carte, combat, rencontre: () => declencherRencontre() };
+
+  construireDex();
+  placerJoueur(genererCarte());
+  boucle();
+})();
+</script>
+</body>
+</html>
