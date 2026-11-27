@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tuyo le Plombier – Défi Mathador</title>
+<title>Tuyo le Plombier – Défi des opérations</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #1b1b2f; color: #f5f5f5; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; }
@@ -22,7 +22,7 @@
 </style>
 </head>
 <body>
-<h1>TUYO LE PLOMBIER – DÉFI MATHADOR</h1>
+<h1>TUYO LE PLOMBIER – DÉFI DES OPÉRATIONS</h1>
 <div id="wrap">
   <canvas id="jeu" width="960" height="540"></canvas>
   <div class="bar">
@@ -51,11 +51,11 @@
       <div class="total" id="total">Total : 0 point</div>
     </div>
   </div>
-  <p class="aide">Points : + → 1 pt · × → 1 pt · − → 2 pts · ÷ → 3 pts. Bonus : +2 pts par type d'opération différent en plus du premier. Les 4 opérations dans la même manche = COUP MATHADOR (+5 pts). Coup de pouce : le jeu te montre un premier calcul, mais la manche rapporte 1 point de moins. À la fin de chaque manche, le jeu te montre le calcul qui rapportait le plus de points.</p>
+  <p class="aide">Points : + → 1 pt · × → 1 pt · − → 2 pts · ÷ → 3 pts. Bonus : +2 pts par type d'opération différent en plus du premier. Les 4 opérations dans la même manche = COUP PARFAIT (+5 pts). Coup de pouce : le jeu te montre un premier calcul, mais la manche rapporte 1 point de moins. À la fin de chaque manche, le jeu te montre le calcul qui rapportait le plus de points.</p>
 </div>
 
 <script>
-/* ===== Tuyo le plombier – Défi Mathador (module commun : app autonome + app Studio Lina) ===== */
+/* ===== Tuyo le plombier – Défi des opérations (module commun : app autonome + app Studio Lina) ===== */
 function initTuyo(cfgIds) {
   "use strict";
   const $ = id => document.getElementById(cfgIds[id]);
@@ -227,7 +227,7 @@ function initTuyo(cfgIds) {
   }
   function astuce(moi, meilleur) {
     const tMoi = moi.types, tBest = score(meilleur.etapes).types;
-    if (tBest.size === 4 && tMoi.size < 4) return "Astuce : les 4 opérations dans la même manche = COUP MATHADOR (+5 pts) !";
+    if (tBest.size === 4 && tMoi.size < 4) return "Astuce : les 4 opérations dans la même manche = COUP PARFAIT (+5 pts) !";
     if (tBest.has("÷") && !tMoi.has("÷")) return "Astuce : une division qui tombe juste rapporte 3 points.";
     if (tBest.has("−") && !tMoi.has("−")) return "Astuce : une soustraction rapporte 2 points, une addition seulement 1.";
     if (tBest.size > tMoi.size) return "Astuce : plus tu varies les opérations, plus le bonus monte (+2 pts par type).";
@@ -384,12 +384,12 @@ function initTuyo(cfgIds) {
     ctx.textAlign = "center"; ctx.textBaseline = "top";
     ctx.fillStyle = gagne.mathador ? ((Math.floor(gagne.t / 8) % 2) ? "#ff2d55" : "#ffd23f") : "#7bf1a8";
     ctx.font = "bold 34px Courier New";
-    ctx.fillText(gagne.mathador ? "COUP MATHADOR !!!" : "CIBLE ATTEINTE !", W / 2, Y0 + 16);
+    ctx.fillText(gagne.mathador ? "COUP PARFAIT !!!" : "CIBLE ATTEINTE !", W / 2, Y0 + 16);
     ctx.fillStyle = "#fff"; ctx.font = "bold 18px Courier New";
     etapes.forEach((e, i) => ctx.fillText(fmt(e), W / 2, Y0 + 64 + i * 24));
     let y = Y0 + 64 + etapes.length * 24 + 8;
     ctx.fillStyle = "#ffd23f"; ctx.font = "bold 16px Courier New";
-    ctx.fillText("Opérations : " + gagne.base + " pt · Variété : " + gagne.bonus + " pt" + (gagne.mathador ? " · Mathador : 5 pt" : "") + (gagne.penalite ? " · Coup de pouce : −" + gagne.penalite + " pt" : ""), W / 2, y);
+    ctx.fillText("Opérations : " + gagne.base + " pt · Variété : " + gagne.bonus + " pt" + (gagne.mathador ? " · Coup parfait : 5 pt" : "") + (gagne.penalite ? " · Coup de pouce : −" + gagne.penalite + " pt" : ""), W / 2, y);
     ctx.font = "bold 26px Courier New"; ctx.fillStyle = "#7bf1a8";
     ctx.fillText("+ " + gagne.pts + (gagne.pts > 1 ? " points" : " point"), W / 2, y + 24);
     y += 66;

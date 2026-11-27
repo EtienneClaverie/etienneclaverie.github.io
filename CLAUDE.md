@@ -20,4 +20,4 @@ Site GitHub Pages d'Etienne Claverie : ressources de maths pour le lycée profes
 - Une tâche programmée passe en revue les tickets chaque mois, le 15 au matin ; Etienne valide les pull requests le même jour.
 
 ## Crédits
-- Tuyo le Plombier reprend le principe et le barème de Mathador (Éric Trouillot, Réseau Canopé, marque déposée). Garder la mention de crédit et de non-affiliation sur l'accueil, le catalogue et le jeu.
+- Le jeu s'appelle « Tuyo le Plombier · Défi des opérations » : ne pas utiliser le nom Mathador dans le titre ni dans le jeu. Il reprend le principe et le barème de base de Mathador (Éric Trouillot, Réseau Canopé, marque déposée). Garder la mention de crédit et de non-affiliation sur l'accueil, le catalogue et le jeu.

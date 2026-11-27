@@ -8,7 +8,7 @@ body:
     attributes:
       label: Ressource concernée
       options:
-        - Tuyo le Plombier · Défi Mathador
+        - Tuyo le Plombier · Défi des opérations
         - Site / page d'accueil
         - Autre (préciser ci-dessous)
     validations:

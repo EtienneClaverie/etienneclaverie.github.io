@@ -6,7 +6,7 @@ Ressources de maths pour le lycée professionnel (Bac Pro, CAP, 3e prépa-métie
 
 | Ressource | Lien |
 |---|---|
-| Tuyo le Plombier · Défi Mathador | https://etienneclaverie.github.io/maths/tuyo-le-plombier/ |
+| Tuyo le Plombier · Défi des opérations | https://etienneclaverie.github.io/maths/tuyo-le-plombier/ |
 
 ## Contribuer
 Vous êtes prof et vous avez une idée ou repéré une erreur ? [Ouvrez un ticket](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose) avec le formulaire. Les propositions sont passées en revue **le 15 de chaque mois** ; une fois validées, elles sont publiées sur le site.
