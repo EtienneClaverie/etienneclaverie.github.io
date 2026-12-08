@@ -11,6 +11,15 @@ Des jeux d'automatismes courts, utilisés comme « zone bonus » : l'élève qui
 | Tuyo le Plombier · Défi des opérations | https://etienneclaverie.github.io/maths/tuyo-le-plombier/ |
 | Fractobêtes · Attrape-les toutes ! | https://etienneclaverie.github.io/maths/fractobetes/ |
 
+## Tester et améliorer un jeu en classe
+Procédure standard, pour chaque nouveau jeu ou nouvelle version :
+
+1. **Prise en main individuelle.** Chaque élève découvre le jeu seul, à son rythme.
+2. **Parties en classe entière.** Le jeu est projeté ; les élèves jouent l'un après l'autre devant toute la classe. C'est le moment où le prof observe et note les améliorations possibles (consignes mal comprises, bugs, difficulté, ergonomie, idées des élèves).
+3. **Retour au jeu individuel.** Les élèves rejouent seuls, éventuellement sur la version améliorée.
+
+Les améliorations repérées à l'étape 2 sont notées dans un [ticket](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose), puis traitées lors de la revue mensuelle.
+
 ## Contribuer
 Vous êtes prof et vous avez une idée ou repéré une erreur ? [Ouvrez un ticket](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/new/choose) avec le formulaire. Les propositions sont passées en revue **le 15 de chaque mois** ; une fois validées, elles sont publiées sur le site.
 

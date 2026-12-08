@@ -16,6 +16,10 @@ Site GitHub Pages d'Etienne Claverie : ressources de maths pour le lycée profes
 - Jamais de données d'élèves (noms, notes, groupes) : le dépôt est public.
 - Licence des contenus : CC BY-NC-SA 4.0.
 
+## Tester les jeux
+- Procédure standard (détaillée dans le README) : prise en main individuelle → parties en classe entière, chaque élève jouant à tour de rôle devant la classe, pour repérer les améliorations → retour au jeu individuel.
+- Quand un ticket vient d'une partie en classe entière, le traiter comme un retour d'observation : regrouper les améliorations par jeu dans une même PR si c'est possible.
+
 ## Rythme
 - Une tâche programmée passe en revue les tickets chaque mois, le 15 au matin ; Etienne valide les pull requests le même jour.
 
