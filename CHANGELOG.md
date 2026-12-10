@@ -1,0 +1,30 @@
+# Journal des améliorations
+
+Toutes les modifications des ressources, de la plus récente à la plus ancienne. Le détail technique de chaque modification est dans l'[historique des commits](https://github.com/EtienneClaverie/etienneclaverie.github.io/commits/main).
+
+## 10 décembre 2026 · Jouer sur téléphone, ne plus rien perdre
+
+Demande d'Etienne : beaucoup d'élèves veulent ouvrir les jeux chez eux sur leur téléphone ; en classe, un appui sur « Précédent » a déjà effacé une partie.
+
+### Tuyo le Plombier
+- **Jouable au doigt** : toucher un bloc fait courir Tuyo jusqu'à lui et sauter dessous. Gros boutons ◀ Sauter ▶ sur écran tactile. Toucher l'écran passe à la manche suivante.
+- **Message de guidage lisible sur téléphone** : la consigne en cours s'affiche en gros sous le jeu.
+- **Astuce** pour tourner le téléphone à l'horizontale en mode portrait.
+- **Sauvegarde automatique** (score, manches réussies, niveau, cible en cours) dans le navigateur de l'élève : « Précédent », fermeture d'onglet ou rechargement ne font plus rien perdre.
+- Bouton **🗑 Nouvelle partie** (deux clics pour confirmer) pour repartir de zéro.
+
+### Fractobêtes
+- **Carte adaptée au téléphone** : fenêtre de jeu plus haute et cases deux fois plus grandes sur écran étroit.
+- **Se déplacer au doigt** : garder le doigt sur la carte du côté où l'on veut aller (en plus des flèches, agrandies).
+- **Bouton « Précédent » pendant un combat = fuir** : on reste dans le jeu au lieu de quitter la page.
+- **Écran de combat** sans débordement sur téléphone.
+- **Sauvegarde automatique** du Fractodex, du score, du journal des captures et des pièges.
+- Bouton **🗑 Nouvelle partie** (deux clics pour confirmer).
+
+### Site
+- **QR codes** à imprimer sur les fiches compagnon : dossier [`qr/`](qr/).
+- Ce journal des améliorations.
+
+## 2026 · Mise en ligne
+- Tuyo le Plombier · Défi des opérations.
+- Fractobêtes · Attrape-les toutes !

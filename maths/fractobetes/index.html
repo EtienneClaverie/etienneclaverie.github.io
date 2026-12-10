@@ -41,16 +41,29 @@
   #retour { min-height: 48px; margin-top: 10px; font-size: 15px; line-height: 1.45; }
   .bon { color: #7bf1a8; } .mauvais { color: #ffb4a2; } .indice { color: #ffd23f; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  #pad { display: none; justify-content: center; margin: 8px 0; }
-  #pad .g { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 4px; }
-  #pad button { font-size: 20px; padding: 0; }
+  #pad { display: none; justify-content: center; margin: 8px 0; user-select: none; -webkit-user-select: none; }
+  #pad .g { display: grid; grid-template-columns: repeat(3, 70px); grid-template-rows: repeat(2, 58px); gap: 6px; }
+  #pad button { font-size: 24px; padding: 0; }
+  canvas#monde, button, select, #pad { touch-action: manipulation; }
+  canvas#monde { touch-action: none; cursor: pointer; }
+  .clavier { display: inline; } .tactile { display: none; }
   @media (max-width: 760px) {
     .panel { grid-template-columns: 1fr; }
-    #combat.on { grid-template-columns: 1fr; position: fixed; inset: 0; z-index: 10; border-radius: 0; }
+    #combat.on { grid-template-columns: minmax(0, 1fr); position: fixed; inset: 0; z-index: 10; border-radius: 0; overflow-x: hidden; }
+    #combat > div { min-width: 0; }
+    #saisie button { flex: none; }
     #arene { max-width: 200px; margin: 0 auto; display: block; }
     #dex { grid-template-columns: repeat(4, 1fr); }
   }
-  @media (pointer: coarse) { #pad { display: flex; } }
+  @media (max-width: 760px) {
+    h1 { font-size: 16px; letter-spacing: 1px; }
+    .bar { font-size: 13px; }
+    .bar button, .bar select { font-size: 14px; padding: 8px 8px; }
+    #defi { font-size: 22px; }
+    #choix button { font-size: 20px; padding: 14px 6px; }
+    #saisie input { font-size: 24px; }
+  }
+  @media (pointer: coarse) { #pad { display: flex; } .clavier { display: none; } .tactile { display: inline; } }
 </style>
 </head>
 <body>
@@ -74,6 +87,7 @@
     </label>
     <button class="sec" id="btnCarte">🗺️ Nouvelle carte</button>
     <button class="sec" id="btnSon">🔊 Son</button>
+    <button class="red" id="btnNouvellePartie">🗑 Nouvelle partie</button>
   </div>
 
   <div id="scene">
@@ -103,7 +117,7 @@
     <button data-d="gauche">◀</button><button data-d="bas">▼</button><button data-d="droite">▶</button>
   </div></div>
 
-  <p class="aide">← ↑ → ↓ ou Z Q S D : se déplacer · Au choix : touches 1 à 4 · À taper : Entrée pour lancer la Fractobulle · Échap : fuir</p>
+  <p class="aide"><span class="clavier">← ↑ → ↓ ou Z Q S D : se déplacer (ou clic maintenu sur la carte) · Au choix : touches 1 à 4 · À taper : Entrée pour lancer la Fractobulle · Échap : fuir</span><span class="tactile">Garde le doigt sur la carte du côté où tu veux aller, ou utilise les flèches. Ta collection est sauvegardée sur ce téléphone.</span></p>
 
   <div class="panel">
     <div class="box">
@@ -452,7 +466,18 @@
 
   // ================= Le monde en cubes =================
   const cv = $("monde"), ctx = cv.getContext("2d");
-  const W = 960, H = 540, T = 32, MW = 90, MH = 64;
+  let W = 960, H = 540;
+  const T = 32, MW = 90, MH = 64;
+  // Taille de la fenêtre de jeu : plus étroite et plus haute sur téléphone, pour des cases assez grandes
+  function ajusterTaille() {
+    const largeur = cv.parentElement.clientWidth || 960;
+    const etroit = largeur < 700;
+    const nW = etroit ? 480 : 960;
+    const hautMax = Math.max(260, window.innerHeight * (etroit ? 0.62 : 0.72));
+    const hautVoulu = Math.min(etroit ? largeur * 1.15 : largeur * 0.5625, hautMax);
+    const nH = Math.max(288, Math.min(etroit ? 640 : 540, Math.round(nW * hautVoulu / largeur / 4) * 4));
+    if (nW !== W || nH !== H) { W = nW; H = nH; cv.width = W; cv.height = H; }
+  }
   // tuiles : 0 herbe, 1 hautes herbes, 2 eau, 3 sable, 4 arbre, 5 rocher, 6 fleurs
   let carte = [], seed = 1;
   function hash(x, y, s) {
@@ -601,6 +626,24 @@
     ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => touches.delete(d)));
   });
 
+  // Doigt (ou clic maintenu) sur la carte : le joueur marche vers ce côté
+  let doigt = null;
+  function dirDoigt() {
+    if (!doigt) return null;
+    const camX = Math.max(0, Math.min(MW * T - W, joueur.px + T / 2 - W / 2));
+    const camY = Math.max(0, Math.min(MH * T - H, joueur.py + T / 2 - H / 2));
+    const dx = doigt.x - (joueur.px - camX + T / 2), dy = doigt.y - (joueur.py - camY + T / 2);
+    if (Math.abs(dx) < T * 0.6 && Math.abs(dy) < T * 0.6) return null;
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "droite" : "gauche") : (dy > 0 ? "bas" : "haut");
+  }
+  function posDoigt(e) {
+    const r = cv.getBoundingClientRect();
+    doigt = { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} posDoigt(e); });
+  cv.addEventListener("pointermove", e => { if (doigt) posDoigt(e); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => cv.addEventListener(ev, () => { doigt = null; }));
+
   function majJoueur() {
     if (combat.actif || transition > 0) return;
     if (joueur.bouge) {
@@ -612,7 +655,7 @@
       }
       return;
     }
-    const d = ["haut", "bas", "gauche", "droite"].find(k => touches.has(k));
+    const d = ["haut", "bas", "gauche", "droite"].find(k => touches.has(k)) || dirDoigt();
     if (!d) return;
     joueur.dir = d;
     const [dx, dy] = DIRS[d], nx = joueur.x + dx, ny = joueur.y + dy;
@@ -645,13 +688,14 @@
       }
     }
     // HUD
-    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(8, 8, 360, 30);
+    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(8, 8, Math.min(360, W - 16), 30);
     ctx.fillStyle = "#ffd23f"; ctx.font = "bold 16px Courier New"; ctx.textAlign = "left";
     ctx.fillText(`📘 Fractodex ${nbEspeces()}/12   ⭐ ${score} pts`, 16, 29);
     if (nbEspeces() === 0 && temps < 600) {
-      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(W / 2 - 250, H - 56, 500, 36);
+      const court = W < 700, lw = court ? W - 20 : 500;
+      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(W / 2 - lw / 2, H - 56, lw, 36);
       ctx.fillStyle = "#fff"; ctx.textAlign = "center";
-      ctx.fillText("Marche dans les hautes herbes pour trouver des Fractobêtes !", W / 2, H - 32);
+      ctx.fillText(court ? "Va dans les hautes herbes !" : "Marche dans les hautes herbes pour trouver des Fractobêtes !", W / 2, H - 32);
     }
     if (transition > 0) {
       ctx.fillStyle = (Math.floor(transition / 5) % 2) ? "rgba(0,0,0,.85)" : "rgba(255,255,255,.75)";
@@ -686,15 +730,47 @@
     $("total").textContent = `Total : ${score} point${score > 1 ? "s" : ""}`;
   }
   let nbJournal = 0, nbPieges = 0;
-  function ajouterJournal(texte) {
+  const histoire = { journal: [], pieges: [] };
+  function ajouterJournal(texte, sansSauver) {
     if (!nbJournal) $("journal").innerHTML = "";
     nbJournal++;
     const d = document.createElement("div"); d.textContent = texte; $("journal").prepend(d);
+    if (!sansSauver) { histoire.journal.push(texte); sauver(); }
   }
-  function ajouterPiege(texte) {
+  function ajouterPiege(texte, sansSauver) {
     if (!nbPieges) $("pieges").innerHTML = "";
     nbPieges++;
     const d = document.createElement("div"); d.textContent = texte; $("pieges").prepend(d);
+    if (!sansSauver) { histoire.pieges.push(texte); sauver(); }
+  }
+
+  // ================= Sauvegarde sur l'appareil =================
+  // La collection survit au bouton « Précédent », à une fermeture d'onglet ou à un rechargement.
+  const CLE_SAUVEGARDE = "fractobetes-v1";
+  function sauver() {
+    try {
+      localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify({ attrapees, score, journal: histoire.journal.slice(-60), pieges: histoire.pieges.slice(-40),
+        niveau: $("niveau").value, mode: $("mode").value }));
+    } catch (e) { /* stockage indisponible (navigation privée) */ }
+  }
+  function charger() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CLE_SAUVEGARDE) || "null");
+      if (!d) return;
+      (d.attrapees || []).forEach((n, i) => { if (i < attrapees.length) attrapees[i] = n | 0; });
+      score = d.score | 0;
+      if (d.niveau) $("niveau").value = d.niveau;
+      if (d.mode) $("mode").value = d.mode;
+      (d.journal || []).forEach(t => { histoire.journal.push(t); ajouterJournal(t, true); });
+      (d.pieges || []).forEach(t => { histoire.pieges.push(t); ajouterPiege(t, true); });
+    } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
+  }
+  function effacerPartie() {
+    attrapees.fill(0); score = 0; histoire.journal.length = 0; histoire.pieges.length = 0; nbJournal = 0; nbPieges = 0;
+    $("journal").innerHTML = `<div class="aide">Aucune capture pour l'instant.</div>`;
+    $("pieges").innerHTML = `<div class="aide">Quand tu tombes dans un piège classique, il s'affiche ici.</div>`;
+    try { localStorage.removeItem(CLE_SAUVEGARDE); } catch (e) { /* rien */ }
+    majDex();
   }
 
   // ================= Combat / capture =================
@@ -744,6 +820,7 @@
       $("champ").value = ""; setTimeout(() => $("champ").focus(), 50);
     }
     $("combat").classList.add("on");
+    try { history.pushState({ fracto: "combat" }, ""); } catch (e) { /* fichier local sans historique */ }
     bip(660, 0.15, "triangle");
   }
 
@@ -803,6 +880,7 @@
     pts = Math.max(1, pts);
     const nouvelle = attrapees[i] === 0;
     attrapees[i]++; score += pts; combat.fini = true; combat.anim = "attrapee";
+    sauver();
     ajouterJournal(`🫧 ${b.nom} : ${defi.trace}  (+${pts} pt${pts > 1 ? "s" : ""})`);
     $("retour").innerHTML = `<span class="bon">Attrapée ! ${b.nom} rejoint ton Fractodex${nouvelle ? " (nouvelle espèce)" : ""}. +${pts} pt${pts > 1 ? "s" : ""}</span><br>À recopier : ${defi.trace}`;
     melodie(b.rare === 2 ? [523, 659, 784, 1046, 784, 1046] : [523, 659, 784, 1046]);
@@ -816,11 +894,20 @@
     $("choix").querySelectorAll("button").forEach(bt => bt.disabled = true);
   }
   function fuir() {
+    if (combat.anim === "capture") { combat.parPrecedent = false; return; } // la Fractobulle est déjà lancée
     if (combat.fini) { fermerCombat(); return; }
     ajouterJournal(`🏃 Tu as fui ${combat.b.nom} · réponse : ${combat.defi.trace}`);
     fermerCombat();
   }
+  // Bouton « Précédent » du navigateur ou du téléphone pendant un combat = fuir (on reste dans le jeu)
+  let ignorerRetour = false;
+  window.addEventListener("popstate", () => {
+    if (ignorerRetour) { ignorerRetour = false; return; }
+    if (combat.actif) { combat.parPrecedent = true; fuir(); }
+  });
   function fermerCombat() {
+    if (!combat.parPrecedent && history.state && history.state.fracto === "combat") { ignorerRetour = true; history.back(); }
+    combat.parPrecedent = false;
     combat.actif = false; combat.anim = null;
     $("combat").classList.remove("on");
     joueur.calme = 4;
@@ -875,13 +962,24 @@
     requestAnimationFrame(boucle);
   }
   $("btnCarte").onclick = () => { placerJoueur(genererCarte()); $("btnCarte").blur(); };
-  $("niveau").onchange = e => e.target.blur();
-  $("mode").onchange = e => e.target.blur();
+  $("niveau").onchange = e => { sauver(); e.target.blur(); };
+  $("mode").onchange = e => { sauver(); e.target.blur(); };
+  let arme = null;
+  $("btnNouvellePartie").onclick = () => {
+    const bt = $("btnNouvellePartie");
+    if (!arme) { bt.textContent = "Sûr ? Re-clique pour tout effacer"; arme = setTimeout(() => { arme = null; bt.textContent = "🗑 Nouvelle partie"; }, 3000); return; }
+    clearTimeout(arme); arme = null; bt.textContent = "🗑 Nouvelle partie"; bt.blur();
+    effacerPartie(); placerJoueur(genererCarte());
+  };
+  window.addEventListener("resize", ajusterTaille);
 
   // Exposé pour les tests automatiques uniquement
   window.__fracto = { genererDefi, BETES, fmt, carte: () => carte, combat, rencontre: () => declencherRencontre() };
 
+  ajusterTaille();
   construireDex();
+  charger();
+  majDex();
   placerJoueur(genererCarte());
   boucle();
 })();

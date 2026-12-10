@@ -18,13 +18,42 @@
   #journal div, #manches div { font-size: 15px; line-height: 1.5; }
   .aide { font-size: 13px; color: #c9c9e0; }
   .total { font-size: 18px; color: #7bf1a8; font-weight: bold; }
-  @media (max-width: 700px) { .panel { grid-template-columns: 1fr; } }
+  canvas { touch-action: manipulation; cursor: pointer; }
+  button, select { touch-action: manipulation; }
+  #pad { display: none; gap: 10px; justify-content: space-between; margin: 8px 0; user-select: none; -webkit-user-select: none; }
+  #pad button { font-size: 26px; min-width: 74px; min-height: 58px; padding: 0 14px; }
+  #pad .saut { flex: 1; max-width: 220px; background: #7bf1a8; }
+  #msgMobile { display: none; background: #000; color: #fff; border: 3px solid #ffd23f; border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 15px; font-weight: bold; line-height: 1.35; min-height: 44px; }
+  #tourner { display: none; font-size: 13px; color: #ffd23f; text-align: center; margin: 4px 0; }
+  .clavier { display: inline; }
+  .tactile { display: none; }
+  @media (max-width: 700px) {
+    #msgMobile { display: block; }
+    .panel { grid-template-columns: 1fr; }
+    h1 { font-size: 16px; letter-spacing: 1px; text-align: center; }
+    .bar button, .bar select { font-size: 14px; padding: 8px 10px; }
+  }
+  @media (max-width: 700px) and (orientation: portrait) { #tourner { display: block; } }
+  @media (pointer: coarse) {
+    #pad { display: flex; }
+    .clavier { display: none; }
+    .tactile { display: inline; }
+    button:hover { background: #ffd23f; }
+    button.sec:hover { background: #8ecae6; }
+  }
 </style>
 </head>
 <body>
 <h1>TUYO LE PLOMBIER – DÉFI DES OPÉRATIONS</h1>
 <div id="wrap">
   <canvas id="jeu" width="960" height="540"></canvas>
+  <div id="msgMobile"></div>
+  <div id="tourner">📱 Astuce : tourne ton téléphone à l'horizontale pour jouer en plus grand.</div>
+  <div id="pad">
+    <button id="bGauche" class="sec" aria-label="Gauche">◀</button>
+    <button id="bSaut" class="saut" aria-label="Sauter">⤒ Sauter</button>
+    <button id="bDroite" class="sec" aria-label="Droite">▶</button>
+  </div>
   <div class="bar">
     <button id="bAnnuler" class="sec">↶ Annuler</button>
     <button id="bRecommencer" class="sec">⟲ Recommencer la manche</button>
@@ -38,7 +67,9 @@
       </select>
     </label>
     <button id="bSon" class="sec">🔊 Son</button>
-    <span class="aide">← → se déplacer · ↑ ou Espace sauter · Entrée : manche suivante · Retour arrière : annuler</span>
+    <button id="bNouvellePartie" class="red">🗑 Nouvelle partie</button>
+    <span class="aide clavier">← → se déplacer · ↑ ou Espace sauter · Entrée : manche suivante · Retour arrière : annuler · ou clique sur un bloc</span>
+    <span class="aide tactile">Touche un bloc : Tuyo y court et saute dessous. Ou utilise les flèches.</span>
   </div>
   <div class="panel">
     <div class="box">
@@ -148,12 +179,29 @@ function initTuyo(cfgIds) {
   let total = 0, numManche = 0;
   const reussites = [];
 
+  // ---------- Sauvegarde (le bouton « Précédent » ou une fermeture d'onglet ne fait plus rien perdre) ----------
+  const CLE_SAUVEGARDE = cfgIds.cleSauvegarde || "tuyo-plombier-v1";
+  function sauver() {
+    try { localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify({ niveau, total, numManche, reussites, manche })); } catch (e) { /* stockage indisponible */ }
+  }
+  function charger() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CLE_SAUVEGARDE) || "null");
+      if (!d || !d.manche) return false;
+      niveau = d.niveau || "normal"; total = d.total || 0; numManche = d.numManche || 0;
+      (d.reussites || []).forEach(r => reussites.push(r));
+      manche = d.manche;
+      return true;
+    } catch (e) { return false; }
+  }
+
   function placerNombres() {
     const x0 = 450, x1 = 940, n = blocsNum.length, pas = (x1 - x0) / n;
     blocsNum.forEach((b, i) => { b.x = Math.round(x0 + pas * i + (pas - BW) / 2); b.y = BY; });
   }
   function nouvelleManche(garderCible) {
     if (!garderCible) { manche = generer(niveau); numManche++; }
+    J.auto = null;
     idSeq = 0;
     blocsNum = manche.nombres.map(v => ({ id: idSeq++, v, resultat: false, bump: 0 }));
     blocsOp = OPS.map((o, i) => ({ o, x: 40 + i * 88, y: BY, bump: 0 }));
@@ -162,8 +210,13 @@ function initTuyo(cfgIds) {
     if (!garderCible) indice = false;
     dire("Cible : " + manche.cible + " ! Saute sous un nombre pour commencer.");
     majJournal();
+    sauver();
   }
-  function dire(t, duree) { message = t; msgT = duree || 240; }
+  function dire(t, duree) {
+    message = t; msgT = duree || 240;
+    const m = cfgIds.msgMobile && document.getElementById(cfgIds.msgMobile);
+    if (m) m.textContent = (/cible/i.test(t) ? "" : "🎯 Cible " + manche.cible + " · ") + t;
+  }
 
   // ---------- Coup de pouce ----------
   function coupDePouce() {
@@ -245,7 +298,9 @@ function initTuyo(cfgIds) {
     reussites.push({ cible: manche.cible, etapes: etapes.slice(), pts, max, n: reussites.length + 1, meilleur });
     infoPrec = "";
     melodie(s.mathador ? [523, 659, 784, 1046, 784, 1046] : [523, 659, 784, 1046]);
+    dire((s.mathador ? "COUP PARFAIT ! " : "Cible atteinte ! ") + "+" + pts + " pt" + (pts > 1 ? "s" : "") + ". Recopie ton calcul, puis touche le jeu pour la manche suivante.", 9999);
     majManches();
+    sauver();
     if (cfgIds.onTotal) cfgIds.onTotal(total);
   }
   function passer() {
@@ -272,7 +327,8 @@ function initTuyo(cfgIds) {
   }
 
   // ---------- Joueur ----------
-  const J = { x: 200, y: SOL - 48, w: 32, h: 48, vx: 0, vy: 0, sol: true, dir: 1, pas: 0 };
+  const J = { x: 200, y: SOL - 48, w: 32, h: 48, vx: 0, vy: 0, sol: true, dir: 1, pas: 0, auto: null };
+  function sauter() { if (J.sol && !gagne) { J.vy = -13.5; J.sol = false; bip(330, 0.07, "triangle"); } }
   const touches = {};
   addEventListener("keydown", e => {
     if (!actif()) return;
@@ -280,7 +336,8 @@ function initTuyo(cfgIds) {
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "Backspace"].includes(e.key)) e.preventDefault();
     touches[e.key] = true;
-    if ((e.key === "ArrowUp" || e.key === " ") && J.sol && !gagne) { J.vy = -13.5; J.sol = false; bip(330, 0.07, "triangle"); }
+    if (["ArrowLeft", "ArrowRight"].includes(e.key)) J.auto = null;
+    if (e.key === "ArrowUp" || e.key === " ") sauter();
     if (e.key === "Enter" && gagne) nouvelleManche(false);
     if (e.key === "Backspace") annuler();
   });
@@ -291,6 +348,11 @@ function initTuyo(cfgIds) {
     if (!gagne) {
       if (touches.ArrowLeft) { J.vx = -5; J.dir = -1; }
       if (touches.ArrowRight) { J.vx = 5; J.dir = 1; }
+      if (J.auto && !touches.ArrowLeft && !touches.ArrowRight) {
+        const ecart = J.auto.x - (J.x + J.w / 2);
+        if (Math.abs(ecart) > 5) { J.vx = Math.sign(ecart) * Math.min(7, Math.abs(ecart)); J.dir = Math.sign(ecart); }
+        else if (J.sol) { if (J.auto.saute) sauter(); J.auto = null; }
+      }
     }
     J.x = Math.max(0, Math.min(W - J.w, J.x + J.vx));
     if (J.vx !== 0 && J.sol) J.pas += 0.25;
@@ -410,7 +472,7 @@ function initTuyo(cfgIds) {
       ctx.fillText(gagne.astuce, W / 2, y + 30 + lignes.length * 24);
     }
     ctx.font = "bold 15px Courier New"; ctx.fillStyle = "#fff";
-    ctx.fillText("Recopie ton calcul sur ta fiche, puis appuie sur ENTRÉE", W / 2, Y0 + LH - 30);
+  ctx.fillText("Recopie ton calcul sur ta fiche, puis appuie sur ENTRÉE (ou touche l'écran)", W / 2, Y0 + LH - 30);
   }
   function dessiner() {
     ctx.fillStyle = "#5c94fc"; ctx.fillRect(0, 0, W, H);
@@ -432,11 +494,45 @@ function initTuyo(cfgIds) {
   $("bSon").onclick = e => { son = !son; e.target.textContent = son ? "🔊 Son" : "🔇 Muet"; focus(); };
   [$("bAnnuler"), $("bRecommencer"), $("bPasser"), $("bIndice"), $("bSon")].forEach(b => b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") e.preventDefault(); }));
 
-  nouvelleManche(false); majManches(); dessiner(); boucle();
+  // ---------- Tactile et souris : toucher un bloc = Tuyo y court et saute dessous ----------
+  cv.addEventListener("pointerdown", e => {
+    if (!actif()) return;
+    e.preventDefault();
+    if (gagne) { if (gagne.t > 20) nouvelleManche(false); return; }
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+    const tous = blocsOp.concat(blocsNum);
+    const b = tous.find(b => x > b.x - 10 && x < b.x + BW + 10 && y > b.y - 30 && y < b.y + BH + 60);
+    J.auto = b ? { x: b.x + BW / 2, saute: true } : { x: Math.max(16, Math.min(W - 16, x)), saute: false };
+  });
+  const $opt = id => cfgIds[id] ? document.getElementById(cfgIds[id]) : null;
+  [["bGauche", "ArrowLeft"], ["bDroite", "ArrowRight"]].forEach(([id, k]) => {
+    const b = $opt(id); if (!b) return;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); J.auto = null; touches[k] = true; });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => { touches[k] = false; }));
+  });
+  if ($opt("bSaut")) $opt("bSaut").addEventListener("pointerdown", e => { e.preventDefault(); if (gagne) { if (gagne.t > 20) nouvelleManche(false); } else sauter(); });
+  const bNP = $opt("bNouvellePartie");
+  if (bNP) {
+    let arme = null;
+    bNP.onclick = () => {
+      if (!arme) { bNP.textContent = "Sûr ? Re-clique pour tout effacer"; arme = setTimeout(() => { arme = null; bNP.textContent = "🗑 Nouvelle partie"; }, 3000); return; }
+      clearTimeout(arme); arme = null; bNP.textContent = "🗑 Nouvelle partie";
+      total = 0; numManche = 0; reussites.length = 0; infoPrec = "";
+      nouvelleManche(false); majManches(); focus();
+    };
+  }
+
+  if (charger()) {
+    $("niveau").value = niveau;
+    nouvelleManche(true);
+    if (reussites.length) dire("Partie reprise : " + total + " pts. Cible : " + manche.cible + " !", 300);
+  } else nouvelleManche(false);
+  majManches(); dessiner(); boucle();
   return { solveur, score };
 }
 
-initTuyo({canvas:"jeu",journal:"journal",manches:"manches",total:"total",bAnnuler:"bAnnuler",bRecommencer:"bRecommencer",bPasser:"bPasser",bIndice:"bIndice",niveau:"niveau",bSon:"bSon"});
+initTuyo({canvas:"jeu",journal:"journal",manches:"manches",total:"total",bAnnuler:"bAnnuler",bRecommencer:"bRecommencer",bPasser:"bPasser",bIndice:"bIndice",niveau:"niveau",bSon:"bSon",bGauche:"bGauche",bDroite:"bDroite",bSaut:"bSaut",bNouvellePartie:"bNouvellePartie",msgMobile:"msgMobile"});
 </script>
 <p style="font-size:13px;margin:18px 0 28px;color:#c9c9e0;text-align:center;">
   <a href="../" style="color:#ffd23f;">← Toutes les ressources</a> ·
