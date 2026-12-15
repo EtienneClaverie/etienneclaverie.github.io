@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<!-- PROF-RESET v1 : bouton ⟲ en bas à gauche, code prof. Les apps peuvent déclarer window.PROF_RESET=[{label:'…',run:function(){…}}] pour des resets par activité. -->
+<script>
+(function(){
+  var PWD='prof68',KEYS={},BLOCK=false;
+  try{
+    var P=Storage.prototype,g=P.getItem,s=P.setItem;
+    var tag=function(st,k){KEYS[(st===window.sessionStorage?'s':'l')+'\u0001'+k]=1};
+    P.getItem=function(k){tag(this,k);return g.apply(this,arguments)};
+    P.setItem=function(k){tag(this,k);if(BLOCK)return;return s.apply(this,arguments)};
+  }catch(e){}
+  if(!window.PROF_RESET)window.PROF_RESET=[];
+  function wipeAll(){BLOCK=true;
+    Object.keys(KEYS).forEach(function(x){var p=x.split('\u0001');try{(p[0]==='s'?sessionStorage:localStorage).removeItem(p[1])}catch(e){}});
+    location.reload()}
+  function ui(){
+    if(document.getElementById('profResetBtn'))return;
+    var css=document.createElement('style');
+    css.textContent='#profResetBtn{position:fixed;left:8px;bottom:8px;z-index:2147483646;width:34px;height:34px;border-radius:50%;border:1px solid #0003;background:#ffffffcc;color:#1d2433;font:700 18px system-ui;cursor:pointer;opacity:.45;padding:0;line-height:32px}#profResetBtn:hover{opacity:1}'+
+      '#profResetBox{position:fixed;inset:0;z-index:2147483647;background:#0008;display:flex;align-items:center;justify-content:center;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}'+
+      '#profResetBox .pr{background:#fff;color:#1d2433;border-radius:16px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 10px 40px #0005}'+
+      '#profResetBox h3{margin:0 0 10px;font-size:19px}#profResetBox input{font:inherit;padding:8px 10px;border:2px solid #d0d5dd;border-radius:10px;width:100%;box-sizing:border-box}'+
+      '#profResetBox button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;margin:6px 6px 0 0}'+
+      '#profResetBox .go{background:#1d2433;color:#fff}#profResetBox .no{background:#eef0f4;color:#1d2433}#profResetBox .opt{display:block;width:100%;text-align:left;background:#fff7e0;border:2px solid #e3b341;color:#5a3d00}'+
+      '#profResetBox .all{display:block;width:100%;text-align:left;background:#fee2e2;border:2px solid #dc2626;color:#7f1d1d}#profResetBox .err{color:#dc2626;font-weight:600;min-height:1.3em;margin-top:6px}';
+    document.head.appendChild(css);
+    var b=document.createElement('button');b.id='profResetBtn';b.type='button';b.title='Réinitialiser (prof)';b.textContent='⟲';
+    b.onclick=open;document.body.appendChild(b);
+  }
+  function open(){
+    var box=document.createElement('div');box.id='profResetBox';
+    box.innerHTML='<div class="pr"><h3>⟲ Réinitialiser (prof)</h3><input type="password" id="prPwd" placeholder="Code prof" autocomplete="off"><div class="err" id="prErr"></div><button class="go" id="prOk">Valider</button><button class="no" id="prNo">Annuler</button></div>';
+    document.body.appendChild(box);
+    var close=function(){box.remove()};
+    box.onclick=function(e){if(e.target===box)close()};
+    var pw=box.querySelector('#prPwd');pw.focus();
+    box.querySelector('#prNo').onclick=close;
+    var ok=function(){
+      if(pw.value.trim().toLowerCase()!==PWD){box.querySelector('#prErr').textContent='Code incorrect.';pw.value='';pw.focus();return}
+      var L=window.PROF_RESET||[],pr=box.querySelector('.pr');
+      pr.innerHTML='<h3>Que veux-tu remettre à zéro ?</h3>'+L.map(function(o,i){return '<button class="opt" data-i="'+i+'">🔄 '+o.label+'</button>'}).join('')+
+        '<button class="all" id="prAll">🧹 Tout remettre à zéro dans cette app'+(L.length?'':' (réponses, scores, chrono, prénom)')+'</button><button class="no" id="prNo2">Annuler</button>';
+      pr.querySelectorAll('.opt').forEach(function(x){x.onclick=function(){close();try{L[+x.dataset.i].run()}catch(e){wipeAll()}}});
+      pr.querySelector('#prAll').onclick=wipeAll;pr.querySelector('#prNo2').onclick=close;
+    };
+    box.querySelector('#prOk').onclick=ok;pw.onkeydown=function(e){if(e.key==='Enter')ok();if(e.key==='Escape')close()};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
+})();
+</script>
+<!-- /PROF-RESET -->
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Je révise · Données et probas</title>
+<style>
+/* VOICE: même univers que les apps de classe 3PM (néon violet), calme et lisible pour réviser seul
+   IDEA: un carnet de révision en 3 onglets : le cours, les automatismes, les exercices type brevet
+   PICTURE: exemples rédigés, diagramme en barres SVG, coups de pouce qui s'ouvrent un par un
+   COLOUR and TYPE: fond nuit, cyan pour les titres, rose pour les numéros, jaune pour ce qu'on recopie
+   LAYOUT: une colonne, onglets en haut, tout tient sur un téléphone */
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+:root{--bg:#0b0618;--s1:#160d2b;--s2:#21143d;--bd:#3a2766;--tx:#f3eaff;--mu:#b3a7d3;--pk:#ff3ea5;--cy:#2de2e6;--ye:#ffd166;--gr:#06d6a0;--rd:#ef476f;--fs:1}
+body{background:radial-gradient(circle at 20% 0%,#2a0f4a 0,#0b0618 55%) fixed;color:var(--tx);font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;font-size:calc(17px*var(--fs));line-height:1.55;overflow-x:clip}
+header{display:flex;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:1px solid var(--bd);background:rgba(11,6,24,.94);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:1.05em;letter-spacing:1px;color:var(--pk)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button,.tools button{background:var(--s2);border:1.5px solid var(--bd);color:var(--tx);padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.82em;min-height:40px}
+nav button.on{border-color:var(--cy);color:#000;background:var(--cy)}
+.tools{margin-left:auto;display:flex;gap:6px}
+main{max-width:980px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+h2{font-size:1.35em;color:var(--cy);margin:6px 0}
+h3{color:var(--pk);margin-bottom:8px;font-size:1.05em}
+.tag{display:inline-block;font-size:.75em;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid var(--ye);color:var(--ye);margin-bottom:10px}
+.card{background:var(--s1);border:1.5px solid var(--bd);border-radius:16px;padding:14px 18px;margin:12px 0}
+.write{border-left:4px solid var(--ye);background:#1d1630;padding:8px 14px;border-radius:8px;margin:8px 0;color:#ffe9a8;font-weight:600}
+.ex{background:#120a24;border-radius:10px;padding:8px 12px;margin:8px 0}
+.ex b.k{color:var(--cy)}
+.num{display:inline-block;background:var(--pk);color:#000;font-weight:800;border-radius:8px;padding:1px 9px;margin-right:8px}
+.small{font-size:.86em;color:var(--mu)}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.toc a{color:var(--cy);border:1px solid var(--bd);border-radius:14px;padding:4px 10px;text-decoration:none;font-size:.85em}
+.scroll{overflow-x:auto}
+table.d{border-collapse:collapse;margin:8px 0}
+table.d td,table.d th{border:1px solid var(--bd);padding:5px 10px;text-align:center;white-space:nowrap}
+table.d th{background:var(--s2);color:var(--cy)}
+.check li{list-style:none;margin:6px 0}
+.check label{cursor:pointer}
+.check input{width:20px;height:20px;vertical-align:middle;margin-right:8px;accent-color:var(--gr)}
+input.ans{background:#0d0820;border:2px solid var(--bd);color:var(--tx);border-radius:10px;padding:8px 10px;font-size:16px;width:140px;font-weight:700}
+input.ans.ok{border-color:var(--gr)}input.ans.ko{border-color:var(--rd)}
+button.go{background:var(--pk);color:#000;border:none;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;margin:4px 4px 4px 0;min-height:40px}
+button.go:disabled{opacity:.35;cursor:wait}
+button.cp{background:var(--s2);color:var(--ye);border:1.5px solid var(--ye);border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0;min-height:40px}
+button.cp:disabled{opacity:.4;cursor:default}
+button.cor{background:var(--s2);color:var(--gr);border:1.5px solid var(--gr);border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;margin:4px 0;min-height:40px}
+.fb{display:inline-block;margin-left:6px;font-weight:700}
+.fb.ok{color:var(--gr)}.fb.ko{color:var(--rd)}
+.hint{display:none;color:var(--ye);background:#221a05;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.93em}
+.sol{display:none;color:#c9ffe9;background:#06291f;border-left:4px solid var(--gr);border-radius:8px;padding:8px 12px;margin:6px 0}
+.q{border-top:1px dashed var(--bd);padding:12px 0 6px}
+.q:first-of-type{border-top:none}
+.auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.auto .card{margin:0}
+.score{font-size:1.2em;font-weight:800;color:var(--gr)}
+svg.bar{background:#0d0820;border-radius:12px;width:100%;max-width:520px;height:auto;display:block}
+#calc{position:fixed;right:12px;bottom:12px;width:250px;background:var(--s1);border:2px solid var(--cy);border-radius:16px;padding:10px;display:none;z-index:9}
+#cdisp{width:100%;background:#000;color:var(--cy);font-family:monospace;font-size:1.3em;padding:8px;border-radius:8px;text-align:right;min-height:44px;word-break:break-all}
+#ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+#ckeys button{padding:10px 0;border-radius:8px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font-weight:700;font-size:1em;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+@media(max-width:600px){header{position:static}main{padding:10px}.card{padding:12px}header h1{width:100%}}
+</style></head><body>
+<header><a href="./" style="color:#b3a7d3;text-decoration:none;font-weight:700;font-size:.85em;border:1.5px solid #3a2766;border-radius:20px;padding:6px 12px">⟵ Tous les modules</a><h1>JE RÉVISE · STATISTIQUES ET PROBAS</h1>
+<nav id="nav"><button data-z="0">Accueil</button><button data-z="1">📘 Le cours</button><button data-z="2">⚡ Automatismes</button><button data-z="3">✍️ Exercices brevet</button></nav>
+<div class="tools"><button id="bCalc">Calculatrice</button><button id="bMoins">A−</button><button id="bPlus">A+</button></div></header>
+<main>
+
+<!-- ================= ACCUEIL ================= -->
+<section id="z0">
+<h2>Avant le devoir, je révise</h2><span class="tag">seul ou à deux · à mon rythme</span>
+<div class="card"><h3>Comment je m'y prends (environ 50 min)</h3>
+<p>1. <b>Le cours</b> (15 min) : je relis chaque partie et je refais l'exemple de tête.</p>
+<p>2. <b>Automatismes</b> (10 min) : une série de 8 questions <b>sans calculatrice</b>, comme la partie 1 du devoir.</p>
+<p>3. <b>Exercices brevet</b> (25 min) : les mêmes types d'exercices que la partie 2. Si je bloque, j'ouvre les <b>coups de pouce</b> un par un. Après chaque réponse juste, je lis la <b>réponse rédigée</b> : c'est comme ça qu'on gagne les 2 points de rédaction.</p></div>
+<div class="card"><h3>Je sais… (je coche quand c'est bon)</h3>
+<ul class="check" id="jesais"></ul>
+<p class="small">Ce qui n'est pas coché, je le révise en priorité.</p></div>
+</section>
+
+<!-- ================= COURS ================= -->
+<section id="z1">
+<h2>📘 Le cours</h2><span class="tag">les cadres jaunes, c'est ce qu'il faut savoir par cœur</span>
+<div class="toc"><a href="#c1">Effectif, fréquence</a><a href="#c2">Moyenne</a><a href="#c3">Médiane, étendue</a><a href="#c4">Moyenne ou médiane ?</a><a href="#c5">Pourcentages</a><a href="#c6">Tableur</a><a href="#c7">Probabilités</a><a href="#c8">Fréquence et probabilité</a><a href="#c9">Fractions</a></div>
+
+<div class="card" id="c1"><h3>1. Effectif, effectif total, fréquence</h3>
+<div class="write">L'<b>effectif</b> d'une valeur = le nombre de fois où elle apparaît.<br>L'<b>effectif total</b> = la somme de tous les effectifs.<br><b>Fréquence = effectif ÷ effectif total</b>. En pourcentage : je multiplie par 100.</div>
+<div class="ex">Exemple : dans une classe de 25 élèves, 10 viennent à vélo.<br>Fréquence : 10 ÷ 25 = 0,4, soit <b class="k">40 %</b>.<br><i>Phrase réponse : 40 % des élèves viennent à vélo.</i></div>
+<div class="ex">Lire un diagramme en barres : la <b>hauteur</b> de chaque barre donne l'effectif. La valeur la plus fréquente, c'est celle de la <b>barre la plus haute</b>.</div></div>
+
+<div class="card" id="c2"><h3>2. La moyenne</h3>
+<div class="write"><b>Moyenne = somme des valeurs ÷ nombre de valeurs.</b><br>Avec un tableau d'effectifs : je multiplie chaque valeur par son effectif, j'additionne tout, puis je divise par l'effectif total.</div>
+<div class="ex">Exemple simple : 4 ; 11 ; 12 → (4 + 11 + 12) ÷ 3 = 27 ÷ 3 = <b class="k">9</b>.</div>
+<div class="ex">Exemple avec un tableau :
+<div class="scroll"><table class="d"><tr><th>Note</th><td>8</td><td>10</td><td>14</td></tr><tr><th>Effectif</th><td>2</td><td>5</td><td>3</td></tr></table></div>
+Effectif total : 2 + 5 + 3 = 10.<br>Moyenne = (8 × 2 + 10 × 5 + 14 × 3) ÷ 10 = (16 + 50 + 42) ÷ 10 = 108 ÷ 10 = <b class="k">10,8</b>.<br><i>Attention : ne pas faire (8 + 10 + 14) ÷ 3 ! Chaque note compte autant de fois que son effectif.</i></div></div>
+
+<div class="card" id="c3"><h3>3. La médiane et l'étendue</h3>
+<div class="write">La <b>médiane</b> coupe la série rangée en deux moitiés : autant de valeurs en dessous qu'au-dessus.<br>1. Je <b>range</b> les valeurs dans l'ordre croissant.<br>2. Nombre de valeurs <b>impair</b> : la médiane est la valeur du milieu.<br>3. Nombre de valeurs <b>pair</b> : médiane = (les deux valeurs du milieu additionnées) ÷ 2.<br><b>Étendue = plus grande valeur − plus petite valeur.</b></div>
+<div class="ex">Impair : 13 ; 6 ; 9 ; 15 ; 10 → rangée : 6 ; 9 ; <b class="k">10</b> ; 13 ; 15. 5 valeurs : la 3e est au milieu. Médiane = <b class="k">10</b>. Étendue : 15 − 6 = <b class="k">9</b>.</div>
+<div class="ex">Pair : 3 ; 10 ; 5 ; 8 → rangée : 3 ; <b class="k">5</b> ; <b class="k">8</b> ; 10. Médiane = (5 + 8) ÷ 2 = <b class="k">6,5</b>.</div>
+<div class="ex">Astuce pour trouver le milieu : avec 9 valeurs, c'est la 5e (4 avant, 4 après). Avec 10 valeurs, ce sont la 5e et la 6e.</div></div>
+
+<div class="card" id="c4"><h3>4. Moyenne ou médiane ?</h3>
+<div class="write">Une valeur très grande (ou très petite) <b>tire la moyenne</b>, mais ne change presque pas la médiane.<br>Si la question parle de « <b>au moins la moitié</b> », je regarde la <b>médiane</b>.<br>Une petite étendue = des résultats <b>réguliers</b>.</div>
+<div class="ex">Série A : 9 ; 10 ; 10 ; 11 ; 10 → moyenne 10, médiane 10, étendue 2 : régulier.<br>Série B : 2 ; 3 ; 3 ; 4 ; 38 → moyenne 10, médiane 3, étendue 36 : la moyenne est gonflée par le 38.<br><i>Phrase réponse : « Je choisis A, car sa médiane est 10 : au moins la moitié des valeurs valent 10 ou plus, alors que la médiane de B n'est que de 3. »</i></div></div>
+
+<div class="card" id="c5"><h3>5. Pourcentages</h3>
+<div class="write"><b>Prendre a % d'un nombre</b> : nombre × a ÷ 100.<br><b>Trouver un pourcentage</b> : partie ÷ total × 100.<br>« <b>Au moins 25</b> » veut dire 25 <b>ou plus</b> (25 compte !).</div>
+<div class="ex">10 % de 800 = 800 × 10 ÷ 100 = <b class="k">80</b>.</div>
+<div class="ex">Sur 20 joueurs, 3 ont marqué 25 points et 2 ont marqué 30 points.<br>« Au moins 25 points » : 3 + 2 = 5 joueurs. 5 ÷ 20 × 100 = <b class="k">25 %</b>.</div></div>
+
+<div class="card" id="c6"><h3>6. Le tableur</h3>
+<div class="write">Une formule commence toujours par <b>=</b>.<br>Moyenne : <b>=MOYENNE(B2:J2)</b> · Médiane : <b>=MEDIANE(B2:J2)</b> · Somme : <b>=SOMME(B2:J2)</b><br>Étendue : <b>=MAX(B2:J2)-MIN(B2:J2)</b><br><b>B2:J2</b> veut dire « de la cellule B2 jusqu'à la cellule J2 ».</div></div>
+
+<div class="card" id="c7"><h3>7. Probabilités</h3>
+<div class="write">Les <b>issues</b> = tous les résultats possibles d'une expérience aléatoire.<br>Si toutes les issues ont la même chance (dé équilibré, jetons indiscernables…) :<br><b>P(A) = nombre d'issues favorables à A ÷ nombre d'issues possibles.</b><br>Une probabilité est toujours <b>entre 0 et 1</b>.<br>Événement contraire : <b>P(non A) = 1 − P(A)</b>.</div>
+<div class="ex">Un dé à 6 faces. Issues : 1, 2, 3, 4, 5, 6.<br>A = « obtenir un nombre pair » : issues favorables 2, 4, 6. P(A) = 3/6 = <b class="k">1/2 = 0,5</b>.<br>B = « obtenir 5 ou plus » : 5 et 6. P(B) = 2/6 = 1/3. P(non B) = 1 − 1/3 = <b class="k">2/3</b>.</div>
+<div class="ex">« Multiple de 5 » entre 1 et 20 : 5 ; 10 ; 15 ; 20. « Inférieur ou égal à 6 » : 1, 2, 3, 4, 5, 6 (le 6 compte).</div></div>
+
+<div class="card" id="c8"><h3>8. Fréquence et probabilité</h3>
+<div class="write">La <b>probabilité</b> est une valeur théorique, calculée avant de jouer.<br>La <b>fréquence</b> se mesure après avoir joué : nombre de réussites ÷ nombre de parties.<br>Sur peu de parties, la fréquence peut être loin de la probabilité. <b>Plus on joue, plus la fréquence se rapproche de la probabilité.</b></div>
+<div class="ex">Pile ou face : P(pile) = 0,5. Sur 10 lancers, on peut avoir 7 piles (fréquence 0,7) : ce n'est pas truqué pour autant.</div></div>
+
+<div class="card" id="c9"><h3>9. Fractions utiles</h3>
+<div class="write"><b>Écriture décimale</b> : 2/5 = 2 ÷ 5 = 0,4.<br><b>Simplifier</b> : je divise le haut et le bas par le même nombre. 14/21 = (14 ÷ 7)/(21 ÷ 7) = 2/3.</div>
+<div class="ex">À connaître : 1/2 = 0,5 · 1/4 = 0,25 · 3/4 = 0,75 · 1/5 = 0,2 · 1/10 = 0,1</div></div>
+</section>
+
+<!-- ================= AUTOMATISMES ================= -->
+<section id="z2">
+<h2>⚡ Automatismes</h2><span class="tag">sans calculatrice · 8 questions · comme la partie 1 du devoir</span>
+<div class="card"><p>Je réponds de tête, puis je vérifie. Une fraction peut s'écrire 1/2 ou 0,5. Quand j'ai fini, je lance une nouvelle série : les nombres changent.</p>
+<p class="score" id="aScore">Score : 0 / 8</p><button class="go" id="aNew">Nouvelle série</button></div>
+<div class="auto" id="autos"></div>
+</section>
+
+<!-- ================= EXERCICES ================= -->
+<section id="z3">
+<h2>✍️ Exercices type brevet</h2><span class="tag">calculatrice autorisée · coups de pouce 1, 2, 3 · réponse rédigée après chaque réussite</span>
+<div class="card small">💡 <b>Coup de pouce 1</b> : je relis la notion · <b>2</b> : la méthode · <b>3</b> : le début du calcul. Le jour du devoir, le 1 est gratuit, le 2 coûte 0,25 point et le 3 coûte 0,5 point : je m'entraîne à en utiliser le moins possible.</div>
+<div id="exos"></div>
+</section>
+</main>
+
+<div id="calc"><div id="cdisp"></div><div id="ckeys"></div></div>
+
+<script>
+{
+/* ---------------- Navigation ---------------- */
+const secs=[...document.querySelectorAll('main>section')],navb=[...document.querySelectorAll('#nav button')];
+function show(k){secs.forEach((s,j)=>s.classList.toggle('on',j===k));navb.forEach((b,j)=>b.classList.toggle('on',j===k));window.scrollTo(0,0)}
+navb.forEach((b,j)=>b.onclick=()=>show(j));
+let fs=1;const zoom=d=>{fs=Math.max(.8,Math.min(1.8,fs+d));document.documentElement.style.setProperty('--fs',fs)};
+document.getElementById('bMoins').onclick=()=>zoom(-.1);document.getElementById('bPlus').onclick=()=>zoom(.1);
+
+/* ---------------- Je sais ---------------- */
+const SAIS=['calculer une fréquence et l\'écrire en pourcentage','lire un diagramme en barres et compléter un tableau','calculer une moyenne, y compris avec un tableau d\'effectifs','ranger une série et trouver sa médiane (nombre de valeurs pair ou impair)','calculer une étendue','choisir entre moyenne et médiane et justifier par une phrase','calculer un pourcentage (« au moins… »)','écrire une formule de tableur (=MOYENNE, =MEDIANE)','lister les issues et calculer une probabilité','calculer la probabilité de l\'événement contraire','expliquer la différence entre fréquence et probabilité'];
+let saved={};try{saved=JSON.parse(localStorage.getItem('jerevise_s2'))||{}}catch(_){}
+document.getElementById('jesais').innerHTML=SAIS.map((t,i)=>'<li><label><input type="checkbox" data-i="'+i+'"'+(saved[i]?' checked':'')+'>Je sais '+t+'.</label></li>').join('');
+document.querySelectorAll('#jesais input').forEach(c=>c.onchange=()=>{saved[c.dataset.i]=c.checked;try{localStorage.setItem('jerevise_s2',JSON.stringify(saved))}catch(_){}});
+
+/* ---------------- Lecture d'une réponse ---------------- */
+function val(s){s=String(s).trim().replace(/\s/g,'').replace(/,/g,'.').replace('%','');if(!s)return NaN;
+ if(s.includes('/')){const[a,b]=s.split('/').map(Number);return b?a/b:NaN}return Number(s)}
+function same(v,good,kind){if(isNaN(v))return false;const e=x=>Math.abs(x-good)<0.006;
+ if(e(v))return true;if(kind==='pct'&&e(v*100))return true;if(kind==='prob'&&e(v/100))return true;return false}
+
+/* ---------------- Automatismes aléatoires ---------------- */
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const frac=(a,b)=>{const g=(x,y)=>y?g(y,x%y):x;const d=g(a,b);return (a/d)+'/'+(b/d)};
+const GEN=[
+ ()=>{const N=[20,25,40,50][R(0,3)],k=R(1,N/5)*((N===25)?1:1);const f=k/N*100;return Number.isInteger(f)?{q:'Sur '+N+' élèves, '+k+' viennent en bus. Fréquence en pourcentage ?',a:f,k:'pct',s:k+' ÷ '+N+' = '+(k/N).toString().replace('.',',')+' soit '+f+' %'}:null},
+ ()=>{const b=[2,4,5,10][R(0,3)];const a=R(1,b-1);return{q:'Écriture décimale de '+a+'/'+b+' ?',a:a/b,s:a+' ÷ '+b+' = '+String(a/b).replace('.',',')}},
+ ()=>{const v=Array.from({length:5},()=>R(2,30));const s=[...v].sort((x,y)=>x-y);return{q:'Médiane de la série : '+v.join(' ; ')+' ?',a:s[2],s:'Rangée : '+s.join(' ; ')+'. 5 valeurs : la 3e, '+s[2]+'.'}},
+ ()=>{const t=R(0,2);if(t===0)return{q:'On lance un dé équilibré à 6 faces. Probabilité d\'obtenir un nombre pair ?',a:.5,k:'prob',s:'2, 4, 6 : 3 issues sur 6. 3/6 = 1/2'};
+   if(t===1){const n=R(3,6);return{q:'Un dé équilibré à 6 faces. Probabilité d\'obtenir '+n+' ou plus ?',a:(7-n)/6,k:'prob',s:(7-n)+' issues sur 6 : '+frac(7-n,6)}}
+   const N=R(8,12),k=R(2,N-2);return{q:'Un sac contient '+N+' jetons dont '+k+' rouges. Probabilité de tirer un jeton rouge ?',a:k/N,k:'prob',s:k+' sur '+N+' : '+k+'/'+N+(frac(k,N)!==k+'/'+N?' = '+frac(k,N):'')}},
+ ()=>{const m=R(5,15),d=R(1,5);return{q:'Moyenne de '+(m-d)+' ; '+m+' ; '+(m+d)+' ?',a:m,s:'Somme '+3*m+', ÷ 3 = '+m}},
+ ()=>{const v=Array.from({length:4},()=>R(2,40));return{q:'Étendue de la série : '+v.join(' ; ')+' ?',a:Math.max(...v)-Math.min(...v),s:Math.max(...v)+' − '+Math.min(...v)}},
+ ()=>{const p=[0.1,0.2,0.3,0.4,0.6,0.7,0.8,0.25,0.75][R(0,8)];return{q:'La probabilité qu\'un événement se réalise est '+String(p).replace('.',',')+'. Probabilité qu\'il ne se réalise pas ?',a:1-p,k:'prob',s:'1 − '+String(p).replace('.',',')+' = '+String(Math.round((1-p)*100)/100).replace('.',',')}},
+ ()=>{const[a,b]=[[2,3],[3,4],[2,5],[3,5],[4,5],[1,3],[5,6]][R(0,6)],k=R(2,7);return{q:'Simplifier la fraction '+a*k+'/'+b*k+' (réponse en fraction).',a:a/b,s:'On divise en haut et en bas par '+k+' : '+a+'/'+b}}];
+function serie(){const z=document.getElementById('autos');z.innerHTML='';let ok=0;document.getElementById('aScore').textContent='Score : 0 / 8';
+ GEN.forEach((g,i)=>{let it=null;while(!it)it=g();const c=document.createElement('div');c.className='card';
+  c.innerHTML='<p><span class="num">'+(i+1)+'</span>'+it.q+'</p><input class="ans"> <button class="go">Vérifier</button><span class="fb"></span><div class="sol"></div>';
+  const[inp,b,fb,so]=[c.querySelector('input'),c.querySelector('button'),c.querySelector('.fb'),c.querySelector('.sol')];let done=false,tries=0;
+  b.onclick=()=>{if(done)return;tries++;const good=same(val(inp.value),it.a,it.k);inp.className='ans '+(good?'ok':'ko');
+   if(good){done=true;ok++;fb.textContent='Juste !';fb.className='fb ok';so.textContent='Explication : '+it.s;so.style.display='block';document.getElementById('aScore').textContent='Score : '+ok+' / 8'}
+   else if(tries>=2){done=true;fb.textContent='Raté.';fb.className='fb ko';so.textContent='Réponse : '+it.s;so.style.display='block'}
+   else{fb.textContent='Pas encore, réessaie une fois.';fb.className='fb ko'}};
+  inp.onkeydown=e=>{if(e.key==='Enter')b.click()};z.appendChild(c)})}
+document.getElementById('aNew').onclick=serie;serie();
+
+/* ---------------- Exercices type brevet ---------------- */
+// t:'num' vérifiée · t:'open' réponse écrite sur papier, correction après les coups de pouce
+const BAR='<svg class="bar" viewBox="0 0 520 260" role="img" aria-label="Diagramme en barres : 0 strike 3 joueurs, 1 strike 6, 2 strikes 5, 3 strikes 4, 4 strikes 2">'+
+ (()=>{let s='';const v=[3,6,5,4,2],X=i=>70+i*90,Y=y=>220-y*30;for(let y=0;y<=6;y++)s+='<line x1="50" x2="500" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="#2c2050"/><text x="40" y="'+(Y(y)+5)+'" fill="#b3a7d3" font-size="13" text-anchor="end">'+y+'</text>';
+ v.forEach((h,i)=>{s+='<rect x="'+(X(i))+'" y="'+Y(h)+'" width="50" height="'+(h*30)+'" fill="#2de2e6" rx="4"/><text x="'+(X(i)+25)+'" y="242" fill="#f3eaff" font-size="14" text-anchor="middle">'+i+'</text>'});
+ return s+'<line x1="50" x2="500" y1="220" y2="220" stroke="#f3eaff" stroke-width="2"/><text x="500" y="258" fill="#f3eaff" font-size="13" text-anchor="end">nombre de strikes</text><text x="12" y="14" fill="#f3eaff" font-size="13">nombre de joueurs</text>'})()+'</svg>';
+const EXOS=[
+{t:'Exercice A · Le tournoi de bowling',en:'Après un tournoi de bowling, on a compté le nombre de strikes de chaque joueur.'+BAR+'<div class="scroll"><table class="d"><tr><th>Nombre de strikes</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><th>Nombre de joueurs</th><td>3</td><td>6</td><td>……</td><td>4</td><td>2</td></tr></table></div>',
+ qs:[
+ {n:'1',q:'Lire sur le diagramme le nombre de joueurs qui ont fait 2 strikes.',t:'num',a:5,c:['Relire : <b>Effectif, fréquence</b> (cours, partie 1).','La hauteur de la barre donne le nombre de joueurs.','Je pars de la barre « 2 » et je regarde à quelle hauteur elle s\'arrête sur l\'axe vertical.'],r:'5 joueurs ont fait 2 strikes.'},
+ {n:'2',q:'Quel nombre de strikes a été obtenu par le plus grand nombre de joueurs ?',t:'num',a:1,c:['Relire : <b>Effectif, fréquence</b>.','C\'est la barre la plus haute. Attention : on demande le nombre de <b>strikes</b>, pas le nombre de joueurs.','La barre la plus haute monte à 6 joueurs. Elle est au-dessus de quel nombre de strikes ?'],r:'C\'est 1 strike qui a été obtenu par le plus de joueurs (6 joueurs).'},
+ {n:'3',q:'Calculer le nombre total de joueurs.',t:'num',a:20,c:['Relire : <b>effectif total</b>.','J\'additionne tous les effectifs de la 2e ligne.','3 + 6 + 5 + … '],r:'3 + 6 + 5 + 4 + 2 = 20. Il y a 20 joueurs.'},
+ {n:'4',q:'Calculer le nombre moyen de strikes par joueur.',t:'num',a:1.8,c:['Relire : <b>La moyenne</b>, l\'exemple avec un tableau.','Je multiplie chaque nombre de strikes par son nombre de joueurs, j\'additionne, puis je divise par 20.','0 × 3 + 1 × 6 + 2 × 5 + 3 × 4 + 4 × 2 = … puis ÷ 20'],r:'(0 × 3 + 1 × 6 + 2 × 5 + 3 × 4 + 4 × 2) ÷ 20 = 36 ÷ 20 = 1,8. En moyenne, un joueur a fait 1,8 strike.'},
+ {n:'5',q:'L\'organisateur affirme : « 30 % des joueurs ont fait au moins 3 strikes. » A-t-il raison ? (Écris ta réponse sur ta feuille, puis entre le pourcentage que tu trouves.)',t:'num',a:30,k:'pct',c:['Relire : <b>Pourcentages</b>, « au moins ».','« Au moins 3 » = 3 ou 4 strikes. Je compte ces joueurs, puis je calcule le pourcentage sur 20.','4 + 2 = 6 joueurs. 6 ÷ 20 × 100 = …'],r:'Au moins 3 strikes : 4 + 2 = 6 joueurs. 6 ÷ 20 = 0,3 = 30 %. L\'organisateur a raison.'}]},
+{t:'Exercice B · Léo ou Mia ?',en:'Une marque de baskets hésite entre deux youtubeurs. Voici le nombre de vues (en milliers) de leurs 9 dernières vidéos. Par exemple, 5 veut dire 5 000 vues.<div class="scroll"><table class="d"><tr><th>Vidéo</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td></tr><tr><th>Léo</th><td>5</td><td>6</td><td>7</td><td>6</td><td>8</td><td>7</td><td>6</td><td>9</td><td>9</td></tr><tr><th>Mia</th><td>1</td><td>2</td><td>25</td><td>2</td><td>3</td><td>1</td><td>2</td><td>24</td><td>3</td></tr></table></div>',
+ qs:[
+ {n:'1',q:'Calculer la moyenne de Léo (en milliers).',t:'num',a:7,c:['Relire : <b>La moyenne</b>.','J\'additionne les 9 valeurs de Léo, puis je divise par 9.','5 + 6 + 7 + 6 + 8 + 7 + 6 + 9 + 9 = 63'],r:'(5 + 6 + 7 + 6 + 8 + 7 + 6 + 9 + 9) ÷ 9 = 63 ÷ 9 = 7. La moyenne de Léo est de 7 000 vues.'},
+ {n:'2',q:'Montrer que Mia a la même moyenne que Léo. (Entre sa moyenne.)',t:'num',a:7,c:['Relire : <b>La moyenne</b>.','Même méthode que pour Léo, avec les valeurs de Mia.','1 + 2 + 25 + 2 + 3 + 1 + 2 + 24 + 3 = …'],r:'(1 + 2 + 25 + 2 + 3 + 1 + 2 + 24 + 3) ÷ 9 = 63 ÷ 9 = 7. Mia a aussi une moyenne de 7 000 vues.'},
+ {n:'3a',q:'Ranger les valeurs de Léo et donner sa médiane.',t:'num',a:7,c:['Relire : <b>La médiane</b>.','Je range dans l\'ordre croissant. 9 valeurs : la médiane est la 5e.','Rangée : 5 ; 6 ; 6 ; 6 ; … '],r:'Rangée : 5 ; 6 ; 6 ; 6 ; 7 ; 7 ; 8 ; 9 ; 9. 9 valeurs, la 5e est 7. La médiane de Léo est 7 (7 000 vues).'},
+ {n:'3b',q:'Ranger les valeurs de Mia et donner sa médiane.',t:'num',a:2,c:['Relire : <b>La médiane</b>.','Même méthode : je range, puis je prends la 5e valeur.','Rangée : 1 ; 1 ; 2 ; 2 ; … '],r:'Rangée : 1 ; 1 ; 2 ; 2 ; 2 ; 3 ; 3 ; 24 ; 25. La 5e valeur est 2. La médiane de Mia est 2 (2 000 vues).'},
+ {n:'4',q:'Calculer l\'étendue des valeurs de Mia.',t:'num',a:24,c:['Relire : <b>l\'étendue</b>.','Plus grande valeur moins plus petite valeur.','25 − 1 = …'],r:'25 − 1 = 24. L\'étendue de Mia est 24 (24 000 vues). Celle de Léo n\'est que de 9 − 5 = 4 : Léo est plus régulier.'},
+ {n:'5',q:'La marque veut un youtubeur qui fait au moins 6 000 vues sur au moins la moitié de ses vidéos. Lequel choisir ? Justifier avec la médiane.',t:'open',c:['Relire : <b>Moyenne ou médiane ?</b>','« Au moins la moitié » : je compare la médiane de chacun à 6 (milliers).','Médiane de Léo : 7. Médiane de Mia : 2. Laquelle est au moins égale à 6 ?'],r:'La marque doit choisir Léo. Sa médiane est de 7 000 vues : au moins la moitié de ses vidéos font 7 000 vues ou plus. La médiane de Mia n\'est que de 2 000 vues, même si sa moyenne est la même : elle est gonflée par deux vidéos à 24 000 et 25 000 vues.'},
+ {n:'6',q:'Les valeurs de Mia sont dans les cellules B3 à J3 d\'un tableur. Écrire la formule qui calcule sa médiane.',t:'open',c:['Relire : <b>Le tableur</b>.','Une formule commence par = et la plage s\'écrit B3:J3.','=MEDIANE(…)'],r:'=MEDIANE(B3:J3)'}]},
+{t:'Exercice C · Le jeu du gymnase',en:'Au gymnase, une urne contient 12 jetons numérotés de 1 à 12, indiscernables au toucher. On tire un jeton au hasard.',
+ qs:[
+ {n:'1a',q:'Combien y a-t-il d\'issues possibles ?',t:'num',a:12,c:['Relire : <b>Probabilités</b>, les issues.','Une issue = un jeton qu\'on peut tirer.','Les jetons vont de 1 à 12.'],r:'Il y a 12 issues possibles.'},
+ {n:'1b',q:'Calculer la probabilité de tirer le jeton numéro 7. (fraction ou nombre décimal)',t:'num',a:1/12,k:'prob',c:['Relire : <b>Probabilités</b>, la formule.','Issues favorables ÷ issues possibles.','Un seul jeton porte le 7, sur 12 jetons.'],r:'Un seul jeton sur 12 porte le numéro 7. P(7) = 1/12.'},
+ {n:'2',q:'A = « obtenir un multiple de 3 ». Lister les issues de A, puis calculer P(A).',t:'num',a:1/3,k:'prob',c:['Relire : <b>Probabilités</b>.','Multiples de 3 jusqu\'à 12 : 3 × 1, 3 × 2, 3 × 3, 3 × 4.','Les issues de A sont 3 ; 6 ; 9 ; 12, donc 4 issues sur 12.'],r:'Les issues de A sont 3 ; 6 ; 9 ; 12. P(A) = 4/12 = 1/3.'},
+ {n:'3a',q:'B = « obtenir un nombre inférieur ou égal à 4 ». Calculer P(B).',t:'num',a:1/3,k:'prob',c:['Relire : <b>Probabilités</b>. « Inférieur ou égal à 4 » : le 4 compte.','Je compte les jetons 1, 2, 3, 4.','4 issues favorables sur 12.'],r:'Issues de B : 1 ; 2 ; 3 ; 4. P(B) = 4/12 = 1/3.'},
+ {n:'3b',q:'Calculer la probabilité de « non B ».',t:'num',a:2/3,k:'prob',c:['Relire : <b>événement contraire</b>.','P(non B) = 1 − P(B).','1 − 1/3 = …'],r:'P(non B) = 1 − 1/3 = 2/3 (les jetons de 5 à 12 : 8/12 = 2/3).'},
+ {n:'4',q:'On gagne si on tire un multiple de 3. Inès joue 60 fois et gagne 23 fois. Elle dit : « C\'est truqué, on devrait gagner exactement 20 fois sur 60. » Calculer sa fréquence de gain (arrondie au centième), puis expliquer sur ta feuille si elle a raison.',t:'num',a:0.38,k:'pct',c:['Relire : <b>Fréquence et probabilité</b>.','Fréquence = nombre de victoires ÷ nombre de parties. Puis je compare avec P(A) = 1/3 ≈ 0,33.','23 ÷ 60 = 0,383…'],r:'Fréquence : 23 ÷ 60 ≈ 0,38. La probabilité de gagner est 1/3 ≈ 0,33. Inès n\'a pas raison : la probabilité ne dit pas qu\'on gagne « exactement » 20 fois. Sur 60 parties, la fréquence peut s\'écarter un peu de la probabilité ; plus on joue, plus elle s\'en rapproche.'}]}];
+const ez=document.getElementById('exos');
+EXOS.forEach(E=>{const c=document.createElement('div');c.className='card';c.innerHTML='<h3>'+E.t+'</h3><div>'+E.en+'</div>';
+ E.qs.forEach(Q=>{const d=document.createElement('div');d.className='q';
+  d.innerHTML='<p><span class="num">'+Q.n+'</span>'+Q.q+'</p>'+(Q.t==='num'?'<input class="ans"> <button class="go">Vérifier</button><span class="fb"></span><br>':'<p class="small">J\'écris ma réponse sur ma feuille, puis je compare.</p>')+
+   '<button class="cp" data-k="0">💡 Coup de pouce 1</button><button class="cp" data-k="1" disabled>💡 2</button><button class="cp" data-k="2" disabled>💡 3</button>'+(Q.t==='open'?' <button class="cor">Voir la réponse rédigée</button>':'')+
+   Q.c.map((h,i)=>'<div class="hint" data-h="'+i+'">Coup de pouce '+(i+1)+' : '+h+'</div>').join('')+'<div class="sol">✍️ Réponse rédigée : '+Q.r+'</div>';
+  const cps=d.querySelectorAll('button.cp'),hs=d.querySelectorAll('.hint'),sol=d.querySelector('.sol');
+  cps.forEach((b,i)=>b.onclick=()=>{hs[i].style.display='block';b.disabled=true;if(cps[i+1])cps[i+1].disabled=false});
+  if(Q.t==='open')d.querySelector('button.cor').onclick=()=>{sol.style.display='block'};
+  else{const inp=d.querySelector('input'),b=d.querySelector('button.go'),fb=d.querySelector('.fb');let tries=0;
+   b.onclick=()=>{const ok=same(val(inp.value),Q.a,Q.k);inp.className='ans '+(ok?'ok':'ko');tries++;
+    if(ok){fb.textContent='Juste ! Je lis la réponse rédigée :';fb.className='fb ok';sol.style.display='block'}
+    else{fb.textContent=tries>=3?'Toujours pas : j\'ouvre les coups de pouce, puis je réessaie.':'Pas encore… je relis et je réessaie.';fb.className='fb ko';b.disabled=true;setTimeout(()=>b.disabled=false,3000)}};
+   inp.onkeydown=e=>{if(e.key==='Enter')b.click()}}
+  c.appendChild(d)});ez.appendChild(c)});
+
+/* ---------------- Calculatrice ---------------- */
+const KEYS=['7','8','9','÷','4','5','6','×','1','2','3','−','0',',','(','+',')','C','⌫','='];
+const cd=document.getElementById('cdisp'),ck=document.getElementById('ckeys');let cx='';
+KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>ckey(k);ck.appendChild(b)});
+function ckey(k){if(k==='C')cx='';else if(k==='⌫')cx=cx.slice(0,-1);else if(k==='='){try{const e=cx.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.');if(/[^0-9+\-*/().]/.test(e))throw 0;let r=Function('return ('+e+')')();r=Math.round(r*1e6)/1e6;cx=String(r).replace('.',',')}catch(_){cx='Erreur'}}else{if(cx==='Erreur')cx='';cx+=k}cd.textContent=cx}
+document.getElementById('bCalc').onclick=()=>{const c=document.getElementById('calc');c.style.display=c.style.display==='block'?'none':'block'};
+show(0);
+}
+</script></body></html>

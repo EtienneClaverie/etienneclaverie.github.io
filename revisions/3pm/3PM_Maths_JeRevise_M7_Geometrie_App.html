@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<!-- PROF-RESET v1 : bouton ⟲ en bas à gauche, code prof. Les apps peuvent déclarer window.PROF_RESET=[{label:'…',run:function(){…}}] pour des resets par activité. -->
+<script>
+(function(){
+  var PWD='prof68',KEYS={},BLOCK=false;
+  try{
+    var P=Storage.prototype,g=P.getItem,s=P.setItem;
+    var tag=function(st,k){KEYS[(st===window.sessionStorage?'s':'l')+'\u0001'+k]=1};
+    P.getItem=function(k){tag(this,k);return g.apply(this,arguments)};
+    P.setItem=function(k){tag(this,k);if(BLOCK)return;return s.apply(this,arguments)};
+  }catch(e){}
+  if(!window.PROF_RESET)window.PROF_RESET=[];
+  function wipeAll(){BLOCK=true;
+    Object.keys(KEYS).forEach(function(x){var p=x.split('\u0001');try{(p[0]==='s'?sessionStorage:localStorage).removeItem(p[1])}catch(e){}});
+    location.reload()}
+  function ui(){
+    if(document.getElementById('profResetBtn'))return;
+    var css=document.createElement('style');
+    css.textContent='#profResetBtn{position:fixed;left:8px;bottom:8px;z-index:2147483646;width:34px;height:34px;border-radius:50%;border:1px solid #0003;background:#ffffffcc;color:#1d2433;font:700 18px system-ui;cursor:pointer;opacity:.45;padding:0;line-height:32px}#profResetBtn:hover{opacity:1}'+
+      '#profResetBox{position:fixed;inset:0;z-index:2147483647;background:#0008;display:flex;align-items:center;justify-content:center;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}'+
+      '#profResetBox .pr{background:#fff;color:#1d2433;border-radius:16px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 10px 40px #0005}'+
+      '#profResetBox h3{margin:0 0 10px;font-size:19px}#profResetBox input{font:inherit;padding:8px 10px;border:2px solid #d0d5dd;border-radius:10px;width:100%;box-sizing:border-box}'+
+      '#profResetBox button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;margin:6px 6px 0 0}'+
+      '#profResetBox .go{background:#1d2433;color:#fff}#profResetBox .no{background:#eef0f4;color:#1d2433}#profResetBox .opt{display:block;width:100%;text-align:left;background:#fff7e0;border:2px solid #e3b341;color:#5a3d00}'+
+      '#profResetBox .all{display:block;width:100%;text-align:left;background:#fee2e2;border:2px solid #dc2626;color:#7f1d1d}#profResetBox .err{color:#dc2626;font-weight:600;min-height:1.3em;margin-top:6px}';
+    document.head.appendChild(css);
+    var b=document.createElement('button');b.id='profResetBtn';b.type='button';b.title='Réinitialiser (prof)';b.textContent='⟲';
+    b.onclick=open;document.body.appendChild(b);
+  }
+  function open(){
+    var box=document.createElement('div');box.id='profResetBox';
+    box.innerHTML='<div class="pr"><h3>⟲ Réinitialiser (prof)</h3><input type="password" id="prPwd" placeholder="Code prof" autocomplete="off"><div class="err" id="prErr"></div><button class="go" id="prOk">Valider</button><button class="no" id="prNo">Annuler</button></div>';
+    document.body.appendChild(box);
+    var close=function(){box.remove()};
+    box.onclick=function(e){if(e.target===box)close()};
+    var pw=box.querySelector('#prPwd');pw.focus();
+    box.querySelector('#prNo').onclick=close;
+    var ok=function(){
+      if(pw.value.trim().toLowerCase()!==PWD){box.querySelector('#prErr').textContent='Code incorrect.';pw.value='';pw.focus();return}
+      var L=window.PROF_RESET||[],pr=box.querySelector('.pr');
+      pr.innerHTML='<h3>Que veux-tu remettre à zéro ?</h3>'+L.map(function(o,i){return '<button class="opt" data-i="'+i+'">🔄 '+o.label+'</button>'}).join('')+
+        '<button class="all" id="prAll">🧹 Tout remettre à zéro dans cette app'+(L.length?'':' (réponses, scores, chrono, prénom)')+'</button><button class="no" id="prNo2">Annuler</button>';
+      pr.querySelectorAll('.opt').forEach(function(x){x.onclick=function(){close();try{L[+x.dataset.i].run()}catch(e){wipeAll()}}});
+      pr.querySelector('#prAll').onclick=wipeAll;pr.querySelector('#prNo2').onclick=close;
+    };
+    box.querySelector('#prOk').onclick=ok;pw.onkeydown=function(e){if(e.key==='Enter')ok();if(e.key==='Escape')close()};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
+})();
+</script>
+<!-- /PROF-RESET -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Je révise · Géométrie : Pythagore, Thalès, trigonométrie</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+:root{--bg:#0b0618;--s1:#160d2b;--s2:#21143d;--bd:#3a2766;--tx:#f3eaff;--mu:#b3a7d3;--pk:#ff3ea5;--cy:#2de2e6;--ye:#ffd166;--gr:#06d6a0;--rd:#ef476f;--fs:1}
+body{background:radial-gradient(circle at 20% 0%,#2a0f4a 0,#0b0618 55%) fixed;color:var(--tx);font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;font-size:calc(17px*var(--fs));line-height:1.55;overflow-x:clip}
+body.light{--bg:#f6f7fb;--s1:#fff;--s2:#eef0f6;--bd:#d6d9e6;--tx:#1d2433;--mu:#5b6474;--cy:#0b7285;--ye:#8a5a00;background:#f6f7fb}
+body.light .write{background:#fff7e0;color:#5a3d00}body.light .ex{background:#f1f4fa}body.light .hint{background:#fff7e0;color:#5a3d00}body.light .sol{background:#e8f8ee;color:#14532d}body.light input.ans{background:#fff}body.light header{background:#fffffff0}
+header{display:flex;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:1px solid var(--bd);background:rgba(11,6,24,.94);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:1.05em;letter-spacing:1px;color:var(--pk)}
+header a.home{color:var(--mu);text-decoration:none;font-weight:700;font-size:.85em;border:1.5px solid var(--bd);border-radius:20px;padding:6px 12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button,.tools button{background:var(--s2);border:1.5px solid var(--bd);color:var(--tx);padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.82em;min-height:40px}
+nav button.on{border-color:var(--cy);color:#000;background:var(--cy)}
+body.light nav button.on{color:#fff}
+.tools{margin-left:auto;display:flex;gap:6px}
+main{max-width:980px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+h2{font-size:1.35em;color:var(--cy);margin:6px 0}
+h3{color:var(--pk);margin-bottom:8px;font-size:1.05em}
+.tag{display:inline-block;font-size:.75em;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid var(--ye);color:var(--ye);margin-bottom:10px}
+.card{background:var(--s1);border:1.5px solid var(--bd);border-radius:16px;padding:14px 18px;margin:12px 0}
+.write{border-left:4px solid var(--ye);background:#1d1630;padding:8px 14px;border-radius:8px;margin:8px 0;color:#ffe9a8;font-weight:600}
+.ex{background:#120a24;border-radius:10px;padding:8px 12px;margin:8px 0}
+.ex b.k,b.k{color:var(--cy)}
+.num{display:inline-block;background:var(--pk);color:#000;font-weight:800;border-radius:8px;padding:1px 9px;margin-right:8px}
+.small{font-size:.86em;color:var(--mu)}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.toc a{color:var(--cy);border:1px solid var(--bd);border-radius:14px;padding:4px 10px;text-decoration:none;font-size:.85em}
+.scroll{overflow-x:auto}
+table.d{border-collapse:collapse;margin:8px 0}
+table.d td,table.d th{border:1px solid var(--bd);padding:5px 10px;text-align:center;white-space:nowrap}
+table.d th{background:var(--s2);color:var(--cy)}
+ul.l{margin:4px 0 4px 1.2em}
+.check li{list-style:none;margin:6px 0}.check label{cursor:pointer}
+.check input{width:20px;height:20px;vertical-align:middle;margin-right:8px;accent-color:var(--gr)}
+input.ans{background:#0d0820;border:2px solid var(--bd);color:var(--tx);border-radius:10px;padding:8px 10px;font-size:16px;width:150px;font-weight:700}
+input.ans.ok{border-color:var(--gr)}input.ans.ko{border-color:var(--rd)}
+button.go{background:var(--pk);color:#000;border:none;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;margin:4px 4px 4px 0;min-height:40px}
+button.cp{background:var(--s2);color:var(--ye);border:1.5px solid var(--ye);border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0;min-height:40px}
+button.cp:disabled{opacity:.4;cursor:default}
+button.cor{background:var(--s2);color:var(--gr);border:1.5px solid var(--gr);border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;margin:4px 0;min-height:40px}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.opts button{background:var(--s2);color:var(--tx);border:2px solid var(--bd);border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;text-align:left;font-size:.95em}
+.opts button.ok{border-color:var(--gr);color:var(--gr)}.opts button.ko{border-color:var(--rd);color:var(--rd);opacity:.7}
+.fb{display:inline-block;margin-left:6px;font-weight:700}.fb.ok{color:var(--gr)}.fb.ko{color:var(--rd)}
+.hint{display:none;color:var(--ye);background:#221a05;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.93em}
+.sol{display:none;color:#c9ffe9;background:#06291f;border-left:4px solid var(--gr);border-radius:8px;padding:8px 12px;margin:6px 0}
+.q{border-top:1px dashed var(--bd);padding:12px 0 6px}.q:first-of-type{border-top:none}
+.auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.auto .card{margin:0}
+.score{font-size:1.2em;font-weight:800;color:var(--gr)}
+svg.fig{background:#0d0820;border-radius:12px;width:100%;max-width:520px;height:auto;display:block;margin:8px 0}
+body.light svg.fig{background:#fff;border:1px solid var(--bd)}
+#calc{position:fixed;right:12px;bottom:12px;width:250px;background:var(--s1);border:2px solid var(--cy);border-radius:16px;padding:10px;display:none;z-index:9}
+#cdisp{width:100%;background:#000;color:#2de2e6;font-family:monospace;font-size:1.3em;padding:8px;border-radius:8px;text-align:right;min-height:44px;word-break:break-all}
+#ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+#ckeys button{padding:10px 0;border-radius:8px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font-weight:700;font-size:1em;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+@media(max-width:600px){header{position:static}main{padding:10px}.card{padding:12px}header h1{width:100%}}
+</style></head><body>
+<header><a class="home" href="./">⟵ Tous les modules</a><h1 id="h1"></h1>
+<nav id="nav"><button>Accueil</button><button>📘 Le cours</button><button>⚡ Automatismes</button><button>✍️ Exercices brevet</button></nav>
+<div class="tools"><button id="bCalc">🧮</button><button id="bLight">🌓</button><button id="bMoins">A−</button><button id="bPlus">A+</button></div></header>
+<main>
+<section id="z0"><h2 id="t0"></h2><span class="tag" id="disc"></span>
+<div class="card"><h3>Comment je m'y prends (environ 50 min)</h3>
+<p>1. <b>Le cours</b> (15 min) : je relis chaque partie et je refais l'exemple de tête. Les <b>cadres jaunes</b>, c'est ce qu'il faut savoir par cœur.</p>
+<p>2. <b>Automatismes</b> (10 min) : une série de 8 questions rapides, <b>sans calculatrice</b>. Une nouvelle série change les questions.</p>
+<p>3. <b>Exercices brevet</b> (25 min) : si je bloque, j'ouvre les <b>coups de pouce</b> un par un. Après chaque réponse, je lis la <b>réponse rédigée</b> : c'est elle qui rapporte les points de rédaction.</p>
+<p class="small">Sur ma fiche compagnon « Carnet de révision », je note mon score et ce que je retiens.</p></div>
+<div class="card"><h3>Je sais… (je coche quand c'est bon)</h3><ul class="check" id="jesais"></ul><p class="small">Ce qui n'est pas coché, je le révise en priorité.</p></div>
+</section>
+<section id="z1"><h2>📘 Le cours</h2><span class="tag">les cadres jaunes, c'est ce qu'il faut savoir par cœur</span><div class="toc" id="toc"></div><div id="cours"></div></section>
+<section id="z2"><h2>⚡ Automatismes</h2><span class="tag">sans calculatrice · 8 questions · de tête</span>
+<div class="card"><p>Je réponds, puis je vérifie. Une fraction peut s'écrire 1/2 ou 0,5. Quand j'ai fini, je lance une nouvelle série.</p><p class="score" id="aScore">Score : 0 / 8</p><button class="go" id="aNew">Nouvelle série</button></div>
+<div class="auto" id="autos"></div></section>
+<section id="z3"><h2>✍️ Exercices type brevet</h2><span class="tag">calculatrice autorisée · coups de pouce 1, 2, 3 · réponse rédigée</span>
+<div class="card small">💡 <b>Coup de pouce 1</b> : je relis la notion · <b>2</b> : la méthode · <b>3</b> : le début de la réponse. Pour les réponses à rédiger (✍️), j'écris sur ma fiche, puis je compare avec la correction.</div>
+<p class="score" id="eScore"></p><div id="exos"></div></section>
+</main>
+<div id="calc"><div id="cdisp"></div><div id="ckeys"></div></div>
+<script>
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),F=x=>String(Math.round(x*1000)/1000).replace('.',',');
+const M={"id":"M7","file":"3PM_Maths_JeRevise_M7_Geometrie_App.html","titre":"Géométrie : Pythagore, Thalès, trigonométrie","disc":"Mathématiques","acc":"#ff3ea5","sais":["reconnaître l'hypoténuse d'un triangle rectangle","calculer une longueur avec le théorème de Pythagore","vérifier si un triangle est rectangle (réciproque)","calculer une longueur avec Thalès (agrandissement, réduction)","utiliser cosinus, sinus, tangente pour calculer une longueur","reconnaître une symétrie, une translation, une rotation"],"cours":[{"t":"Le théorème de Pythagore","h":"<div class=\"write\">Dans un triangle <b>rectangle</b>, l'<b>hypoténuse</b> est le côté en face de l'angle droit (le plus long).<br>Si ABC est rectangle en A : <b>BC² = AB² + AC²</b>.</div><div class=\"ex\">Échelle contre un mur : pied à 5 m du mur, haut à 12 m. Longueur L : L² = 5² + 12² = 25 + 144 = 169 → L = √169 = <b class=\"k\">13 m</b>.</div><div class=\"ex\">Côté de l'angle droit : AB² = BC² − AC². Ex. BC = 10, AC = 6 : AB² = 100 − 36 = 64, AB = <b class=\"k\">8</b>.</div>"},{"t":"La réciproque de Pythagore","h":"<div class=\"write\">Je calcule séparément le carré du plus grand côté et la somme des carrés des deux autres. <b>Égaux</b> → le triangle est rectangle. <b>Différents</b> → il ne l'est pas.</div><div class=\"ex\">3, 4, 5 : 5² = 25 et 3² + 4² = 25 → <b class=\"k\">rectangle</b>. 4, 5, 6 : 36 ≠ 16 + 25 = 41 → <b class=\"k\">pas rectangle</b>.</div>"},{"t":"Le théorème de Thalès","h":"<div class=\"write\">Deux droites parallèles coupées par deux sécantes : les longueurs sont <b>proportionnelles</b>.<br>AM/AB = AN/AC = MN/BC. C'est un agrandissement / une réduction.</div><div class=\"ex\">Une ombre : un bâton de 1 m fait une ombre de 1,5 m ; l'arbre fait une ombre de 12 m. Hauteur : 1 × 12 ÷ 1,5 = <b class=\"k\">8 m</b>.</div>"},{"t":"Trigonométrie (triangle rectangle)","h":"<div class=\"write\"><b>CAH SOH TOA</b><br>cos = adjacent ÷ hypoténuse · sin = opposé ÷ hypoténuse · tan = opposé ÷ adjacent.<br>Calculatrice en mode <b>degrés</b>.</div><div class=\"ex\">Rampe : hypoténuse 5 m, angle avec le sol 10°. Hauteur (côté opposé) = 5 × sin(10°) ≈ <b class=\"k\">0,87 m</b>.</div>"},{"t":"Transformations","h":"<div class=\"write\"><b>Symétrie axiale</b> : pliage le long d'une droite. <b>Symétrie centrale</b> : demi-tour autour d'un point. <b>Translation</b> : glissement. <b>Rotation</b> : on tourne autour d'un point d'un angle donné. <b>Homothétie</b> : agrandissement ou réduction.<br>Elles conservent les longueurs et les angles (sauf l'homothétie, qui multiplie les longueurs).</div>"}],"auto":[()=>{const n=R(2,12);return{q:`Calculer ${n}²`,a:n*n,s:`${n} × ${n} = ${n*n}`}},()=>{const n=[4,5,6,7,8,9,10,11,12][R(0,8)];return{q:`Calculer √${n*n}`,a:n,s:`${n} × ${n} = ${n*n}`}},{"q":"Dans un triangle rectangle, l'hypoténuse est :","o":["le plus petit côté","le côté en face de l'angle droit","la hauteur"],"a":1,"s":"En face de l'angle droit, et c'est le plus long."},{"q":"Triangle rectangle de côtés 6 et 8 : hypoténuse ?","a":10,"s":"36 + 64 = 100 ; √100 = 10"},{"q":"Un triangle de côtés 5, 12, 13 est-il rectangle ?","o":["oui","non"],"a":0,"s":"13² = 169 et 25 + 144 = 169 : oui."},{"q":"Un triangle de côtés 4, 6, 7 est-il rectangle ?","o":["oui","non"],"a":1,"s":"49 ≠ 16 + 36 = 52 : non."},{"q":"cos(angle) = ?","o":["opposé ÷ hypoténuse","adjacent ÷ hypoténuse","opposé ÷ adjacent"],"a":1,"s":"CAH : cos = adjacent ÷ hypoténuse."},{"q":"tan(angle) = ?","o":["opposé ÷ adjacent","adjacent ÷ opposé","hypoténuse ÷ adjacent"],"a":0,"s":"TOA : tan = opposé ÷ adjacent."},{"q":"Agrandissement de coefficient 3 : un côté de 4 cm devient ?","a":12,"s":"4 × 3 = 12 cm"},{"q":"Plier une figure le long d'une droite, c'est une :","o":["translation","symétrie axiale","rotation"],"a":1,"s":"Le pliage = symétrie axiale."}],"exos":[{"t":"Exercice A · La rampe d'accès","en":"Pour l'accès des fauteuils roulants, le lycée installe une rampe ABC rectangle en B : hauteur de la marche <b>AB = 0,6 m</b>, longueur au sol <b>BC = 8 m</b>. La norme impose une pente de moins de 5° pour une longue rampe.<svg class=\"fig\" viewBox=\"0 0 520 170\"><polygon points=\"40,140 480,140 40,60\" fill=\"none\" stroke=\"#2de2e6\" stroke-width=\"3\"/><rect x=\"40\" y=\"128\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#ffd166\"/><text x=\"20\" y=\"58\" fill=\"#ffd166\">A</text><text x=\"20\" y=\"158\" fill=\"#ffd166\">B</text><text x=\"485\" y=\"158\" fill=\"#ffd166\">C</text><text x=\"0\" y=\"105\" fill=\"#b3a7d3\" font-size=\"14\">0,6 m</text><text x=\"240\" y=\"162\" fill=\"#b3a7d3\" font-size=\"14\">8 m</text></svg>","qs":[{"q":"Calculer la longueur AC de la rampe (arrondie au centimètre, en m).","t":"num","a":8.02,"tol":0.011,"c":["Relire : <b>Le théorème de Pythagore</b>.","AC² = AB² + BC².","0,6² + 8² = 0,36 + 64 = 64,36 ; puis √64,36."],"r":"ABC est rectangle en B : AC² = 0,6² + 8² = 64,36 ; AC = √64,36 ≈ 8,02 m."},{"q":"Calculer tan(ACB), puis la mesure de l'angle ACB au dixième de degré.","t":"num","a":4.3,"tol":0.06,"c":["Relire : <b>Trigonométrie</b>. Depuis C : AB est opposé, BC est adjacent.","tan(ACB) = AB ÷ BC = 0,6 ÷ 8 = 0,075.","Angle = arctan(0,075) : touche tan⁻¹ (ou « Arctan ») de la calculatrice."],"r":"tan(ACB) = 0,6 ÷ 8 = 0,075 ; ACB ≈ 4,3°."},{"q":"La rampe respecte-t-elle la norme ? Justifier.","t":"open","c":["Compare l'angle trouvé avec 5°.","4,3° et 5° : lequel est le plus petit ?","Phrase : « La rampe … la norme car … »."],"r":"L'angle est d'environ 4,3°, inférieur à 5° : la rampe respecte la norme."}]},{"t":"Exercice B · L'ombre du lampadaire","en":"Lina (1,60 m) se tient debout à 4 m d'un lampadaire. Son ombre mesure <b>2 m</b>. Les rayons de lumière passent par le haut de sa tête et le haut du lampadaire. Lina et le lampadaire sont verticaux, donc parallèles.","qs":[{"q":"Quelle est la longueur totale de l'ombre du lampadaire au bout de l'ombre de Lina (distance lampadaire → bout de l'ombre) ?","t":"num","a":6,"c":["Fais un schéma : lampadaire, Lina, bout de l'ombre sur la même ligne.","Distance = 4 m + 2 m.","4 + 2 = …"],"r":"4 + 2 = 6 m."},{"q":"Avec le théorème de Thalès, calculer la hauteur du lampadaire (en m).","t":"num","a":4.8,"c":["Relire : <b>Le théorème de Thalès</b>.","hauteur lampadaire ÷ 1,60 = 6 ÷ 2.","hauteur = 1,60 × 6 ÷ 2 = 1,60 × 3."],"r":"Les droites (Lina) et (lampadaire) sont parallèles : h ÷ 1,60 = 6 ÷ 2 = 3, donc h = 1,60 × 3 = 4,80 m."},{"q":"De quel coefficient le petit triangle (Lina) a-t-il été agrandi pour obtenir le grand ?","t":"num","a":3,"c":["C'est un agrandissement.","Coefficient = grande longueur ÷ petite longueur.","6 ÷ 2 = …"],"r":"6 ÷ 2 = 3 : c'est un agrandissement de coefficient 3."}]}]};
+{
+const $=s=>document.querySelector(s);
+const KEY='jerevise3pm_'+M.id;
+let S={sais:{},auto:0,best:0,exo:{}};try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(_){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
+document.title='Je révise · '+M.titre;$('#h1').textContent='JE RÉVISE · '+M.titre.toUpperCase();$('#t0').textContent=M.titre;$('#disc').textContent=M.disc+' · 3e prépa-métiers · DNB Pro';
+/* navigation */
+const secs=[...document.querySelectorAll('main>section')],navb=[...document.querySelectorAll('#nav button')];
+function show(k){secs.forEach((s,j)=>s.classList.toggle('on',j===k));navb.forEach((b,j)=>b.classList.toggle('on',j===k));window.scrollTo(0,0)}
+navb.forEach((b,j)=>b.onclick=()=>show(j));
+let fs=1;const zoom=d=>{fs=Math.max(.8,Math.min(1.8,fs+d));document.documentElement.style.setProperty('--fs',fs)};
+$('#bMoins').onclick=()=>zoom(-.1);$('#bPlus').onclick=()=>zoom(.1);
+try{if(localStorage.getItem('jerevise3pm_light')==='1')document.body.classList.add('light')}catch(_){}
+$('#bLight').onclick=()=>{document.body.classList.toggle('light');try{localStorage.setItem('jerevise3pm_light',document.body.classList.contains('light')?'1':'0')}catch(_){}};
+/* je sais */
+$('#jesais').innerHTML=M.sais.map((t,i)=>'<li><label><input type="checkbox" data-i="'+i+'"'+(S.sais[i]?' checked':'')+'>Je sais '+t+'.</label></li>').join('');
+document.querySelectorAll('#jesais input').forEach(c=>c.onchange=()=>{S.sais[c.dataset.i]=c.checked;save()});
+/* cours */
+$('#toc').innerHTML=M.cours.map((c,i)=>'<a href="#c'+i+'">'+c.t+'</a>').join('');
+$('#cours').innerHTML=M.cours.map((c,i)=>'<div class="card" id="c'+i+'"><h3>'+(i+1)+'. '+c.t+'</h3>'+c.h+'</div>').join('');
+/* lecture d'une réponse */
+function val(s){s=String(s).trim().replace(/\s/g,'').replace(/,/g,'.').replace('%','').replace('−','-');if(!s)return NaN;
+ if(s.includes('/')){const[a,b]=s.split('/').map(Number);return b?a/b:NaN}return Number(s)}
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function good(it,v){
+ if(it.k==='txt')return [].concat(it.a).some(x=>norm(x)===norm(v));
+ const x=val(v),a=it.a,tol=it.tol!=null?it.tol:0.006;if(isNaN(x))return false;
+ if(Math.abs(x-a)<=tol)return true;if(it.k==='pct'&&Math.abs(x/100-a)<=tol)return true;if(it.k==='prob'&&Math.abs(x/100-a)<=tol)return true;return false}
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+/* automatismes : 8 tirées au hasard dans la banque (questions fixes ou générateurs) */
+function serie(){const z=$('#autos');z.innerHTML='';let ok=0;$('#aScore').textContent='Score : 0 / 8';
+ shuf(M.auto).slice(0,8).forEach((g,i)=>{const it=typeof g==='function'?g():g;const c=document.createElement('div');c.className='card';
+  const opts=it.o?'<div class="opts">'+shuf(it.o.map((t,j)=>[t,j])).map(([t,j])=>'<button data-j="'+j+'">'+t+'</button>').join('')+'</div>':'<input class="ans"> <button class="go">Vérifier</button>';
+  c.innerHTML='<p><span class="num">'+(i+1)+'</span>'+it.q+'</p>'+opts+'<span class="fb"></span><div class="sol"></div>';
+  const fb=c.querySelector('.fb'),so=c.querySelector('.sol');let done=false,tries=0;
+  const end=(g2)=>{done=true;if(g2){ok++;fb.textContent='Juste !';fb.className='fb ok';$('#aScore').textContent='Score : '+ok+' / 8';if(ok>S.best){S.best=ok;save()}}else{fb.textContent='Raté.';fb.className='fb ko'}so.innerHTML=(g2?'Explication : ':'Réponse : ')+it.s;so.style.display='block'};
+  if(it.o){c.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(done)return;tries++;const g2=+b.dataset.j===it.a;b.className=g2?'ok':'ko';if(g2||tries>=2)end(g2);else{fb.textContent='Pas encore, réessaie une fois.';fb.className='fb ko'}})}
+  else{const inp=c.querySelector('input'),b=c.querySelector('.go');b.onclick=()=>{if(done)return;tries++;const g2=good(it,inp.value);inp.className='ans '+(g2?'ok':'ko');if(g2||tries>=2)end(g2);else{fb.textContent='Pas encore, réessaie une fois.';fb.className='fb ko'}};inp.onkeydown=e=>{if(e.key==='Enter')b.click()}}
+  z.appendChild(c)})}
+$('#aNew').onclick=serie;serie();
+/* exercices brevet */
+let nq=0;M.exos.forEach(e=>nq+=e.qs.length);
+const escore=()=>{$('#eScore').textContent='Questions réussies : '+Object.keys(S.exo).length+' / '+nq};
+function exos(){const z=$('#exos');z.innerHTML='';
+ M.exos.forEach((e,ei)=>{const c=document.createElement('div');c.className='card';c.innerHTML='<h3>'+e.t+'</h3><div>'+e.en+'</div>';
+  e.qs.forEach((q,qi)=>{const id=ei+'_'+qi,d=document.createElement('div');d.className='q';
+   let h='<p><span class="num">'+(qi+1)+'</span>'+q.q+(q.t==='open'?' <span class="small">✍️ à rédiger sur ma fiche</span>':'')+'</p>';
+   if(q.t==='num'||q.t==='txt')h+='<input class="ans"> <button class="go">Vérifier</button>';
+   if(q.t==='qcm')h+='<div class="opts">'+q.o.map((t,j)=>'<button data-j="'+j+'">'+t+'</button>').join('')+'</div>';
+   h+='<span class="fb"></span><div>'+q.c.map((t,j)=>'<button class="cp" data-c="'+j+'"'+(j?' disabled':'')+'>Coup de pouce '+(j+1)+'</button>').join('')+(q.t==='open'?'<button class="cor">Voir la correction</button>':'')+'</div>'+q.c.map(t=>'<div class="hint">'+t+'</div>').join('')+'<div class="sol">✅ Réponse rédigée : '+q.r+'</div>';
+   d.innerHTML=h;c.appendChild(d);
+   const fb=d.querySelector('.fb'),sol=d.querySelector('.sol'),hints=d.querySelectorAll('.hint'),cps=d.querySelectorAll('.cp');let tries=0,done=false;
+   cps.forEach((b,j)=>b.onclick=()=>{hints[j].style.display='block';b.disabled=true;if(cps[j+1])cps[j+1].disabled=false});
+   const fin=(ok)=>{done=true;sol.style.display='block';if(ok){S.exo[id]=1;save();fb.textContent='Juste !';fb.className='fb ok'}else{fb.textContent='Lis la réponse rédigée, puis refais-la sur ta fiche.';fb.className='fb ko'}escore()};
+   if(S.exo[id]){fb.textContent='Déjà réussi ✔';fb.className='fb ok'}
+   if(q.t==='num'||q.t==='txt'){const inp=d.querySelector('input'),b=d.querySelector('.go');
+    b.onclick=()=>{if(done)return;tries++;const ok=good({a:q.a,k:q.t==='txt'?'txt':q.k,tol:q.tol},inp.value);inp.className='ans '+(ok?'ok':'ko');if(ok||tries>=3)fin(ok);else{fb.textContent=tries===1?'Pas encore : ouvre le coup de pouce 1.':'Pas encore : coup de pouce suivant.';fb.className='fb ko'}};inp.onkeydown=ev=>{if(ev.key==='Enter')b.click()}}
+   if(q.t==='qcm')d.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(done)return;tries++;const ok=+b.dataset.j===q.a;b.className=ok?'ok':'ko';if(ok||tries>=2)fin(ok);else{fb.textContent='Pas encore, réessaie.';fb.className='fb ko'}});
+   if(q.t==='open')d.querySelector('.cor').onclick=()=>{if(done)return;done=true;sol.style.display='block';S.exo[id]=1;save();escore()};
+  });z.appendChild(c)});escore()}
+exos();
+/* calculatrice */
+const KEYS=['7','8','9','÷','4','5','6','×','1','2','3','−','0',',','(',')','C','⌫','+','='],cd=$('#cdisp'),ck=$('#ckeys');let cx='';
+KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>ckey(k);ck.appendChild(b)});
+function ckey(k){if(k==='C')cx='';else if(k==='⌫')cx=cx.slice(0,-1);else if(k==='='){try{const e=cx.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.');if(/[^0-9+\-*/().]/.test(e))throw 0;let r=Function('return ('+e+')')();r=Math.round(r*1e6)/1e6;cx=String(r).replace('.',',')}catch(_){cx='Erreur'}}else{if(cx==='Erreur')cx='';cx+=k}cd.textContent=cx}
+$('#bCalc').onclick=()=>{const c=$('#calc');c.style.display=c.style.display==='block'?'none':'block'};
+window.PROF_RESET.push(
+ {label:'Automatismes : nouvelle série, meilleur score à zéro',run:()=>{S.best=0;save();serie();show(2)}},
+ {label:'Exercices brevet : tout remettre à zéro',run:()=>{S.exo={};save();exos();show(3)}},
+ {label:'Élève suivant (coches « Je sais », automatismes, exercices)',run:()=>{S={sais:{},auto:0,best:0,exo:{}};save();location.reload()}});
+show(0);
+}
+</script></body></html>

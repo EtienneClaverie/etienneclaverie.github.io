@@ -2,6 +2,11 @@
 
 Toutes les modifications des ressources, de la plus récente à la plus ancienne. Le détail technique de chaque modification est dans l'[historique des commits](https://github.com/EtienneClaverie/etienneclaverie.github.io/commits/main).
 
+## 16 décembre 2026 · Je révise le brevet (3PM)
+
+- **Je révise – 3e prépa-métiers** dans [`revisions/3pm/`](revisions/3pm/) : une page d'accueil et 20 applications (8 maths, 5 physique-chimie, 4 SVT, 3 technologie), utilisables sur iPhone et Android.
+- QR code à imprimer : [`qr/revisions-3pm.png`](qr/revisions-3pm.png).
+
 ## 15 décembre 2026 · Le crabe et la case-feuille
 
 Ticket [#2](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/2).
