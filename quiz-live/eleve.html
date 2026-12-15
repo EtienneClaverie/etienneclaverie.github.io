@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz live · Élève</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#f1f5f9;min-height:100vh;display:flex;flex-direction:column}
+.ecran{padding:20px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+input{font-size:22px;padding:12px;border-radius:8px;border:0;text-align:center}
+button{font-size:22px;padding:14px;border:0;border-radius:10px;color:#fff;font-weight:700}
+#rejoindreBtn{background:#22c55e}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grille button{min-height:110px}
+h2{text-align:center;margin:0}
+.msg{text-align:center;font-size:24px}
+.cache{display:none}
+</style></head><body>
+<div class="ecran" id="eAccueil">
+  <h2>Quiz live</h2>
+  <input id="salle" placeholder="Code de la salle" inputmode="numeric">
+  <input id="pseudo" placeholder="Ton pseudo (pas ton nom)" maxlength="15">
+  <button id="rejoindreBtn" onclick="rejoindre()">Rejoindre</button>
+  <p class="msg" id="info"></p>
+</div>
+<div class="ecran cache" id="eJeu">
+  <h2 id="question">Attends la question…</h2>
+  <div class="grille" id="choix"></div>
+  <p class="msg" id="retour"></p>
+</div>
+<script>
+const COULEURS=["#ef4444","#3b82f6","#eab308","#22c55e"];
+const PREFIXE="ec-quizlive-";
+const p = new URLSearchParams(location.search);
+if (p.get('salle')) document.getElementById('salle').value = p.get('salle');
+let conn;
+
+function rejoindre(){
+  const salle=document.getElementById('salle').value.trim();
+  const pseudo=document.getElementById('pseudo').value.trim();
+  if(!salle||!pseudo){ info("Remplis le code et ton pseudo"); return; }
+  info("Connexion…");
+  const peer=new Peer();
+  peer.on('error', e=>info("Erreur : "+e.type+" — vérifie le code"));
+  peer.on('open', ()=>{
+    conn=peer.connect(PREFIXE+salle,{reliable:true});
+    conn.on('open', ()=>{
+      conn.send({type:'rejoindre',pseudo});
+      document.getElementById('eAccueil').classList.add('cache');
+      document.getElementById('eJeu').classList.remove('cache');
+    });
+    conn.on('data', recevoir);
+    conn.on('close', ()=>retour("Déconnecté du prof"));
+  });
+}
+function recevoir(m){
+  const zone=document.getElementById('choix');
+  if(m.type==='question'){
+    document.getElementById('question').textContent=`Q${m.n}. ${m.q}`;
+    retour("");
+    zone.innerHTML="";
+    m.choix.forEach((c,k)=>{
+      const b=document.createElement('button');
+      b.textContent=c; b.style.background=COULEURS[k];
+      b.onclick=()=>{ conn.send({type:'reponse',choix:k}); zone.querySelectorAll('button').forEach(x=>x.disabled=true); b.style.outline="4px solid #fff"; };
+      zone.appendChild(b);
+    });
+  }
+  if(m.type==='recu') retour("Réponse envoyée ✔");
+  if(m.type==='correction'){ zone.innerHTML=""; retour((m.juste?"✅ Juste !":"❌ Pas cette fois")+` — score : ${m.score}`); }
+  if(m.type==='fin'){ document.getElementById('question').textContent="Fin du quiz 🎉"; zone.innerHTML=""; }
+}
+function info(t){document.getElementById('info').textContent=t;}
+function retour(t){document.getElementById('retour').textContent=t;}
+</script></body></html>

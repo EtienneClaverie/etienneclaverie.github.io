@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz live · Écran prof</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#f1f5f9}
+header{display:flex;gap:24px;align-items:center;padding:16px 24px;background:#1e293b}
+#qr{background:#fff;padding:8px;border-radius:8px}
+.code{font-size:48px;font-weight:800;letter-spacing:6px;color:#facc15}
+main{display:grid;grid-template-columns:2fr 1fr;gap:24px;padding:24px}
+.card{background:#1e293b;border-radius:12px;padding:20px}
+button{font-size:18px;padding:10px 18px;border:0;border-radius:8px;background:#22c55e;color:#fff;cursor:pointer;margin-right:8px}
+button.sec{background:#475569}
+.bar{height:34px;margin:6px 0;border-radius:6px;display:flex;align-items:center;padding-left:10px;font-weight:700;min-width:40px;transition:width .3s}
+#joueurs span{display:inline-block;background:#334155;padding:4px 10px;border-radius:20px;margin:3px}
+ol li{font-size:20px;margin:4px 0}
+#statut{color:#94a3b8}
+</style></head><body>
+<header>
+  <div id="qr"></div>
+  <div>
+    <div>Rejoins la partie : scanne le QR code ou tape le code</div>
+    <div class="code" id="code">…</div>
+    <div id="statut">Connexion au service…</div>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h2 id="titreQ">En attente des joueurs</h2>
+    <div id="barres"></div>
+    <p>
+      <button onclick="lancer()">▶ Question suivante</button>
+      <button class="sec" onclick="reveler()">✔ Montrer la réponse</button>
+      <button class="sec" onclick="exporterCSV()">⬇ Export CSV</button>
+    </p>
+    <p id="repondu"></p>
+  </div>
+  <div class="card">
+    <h3>Joueurs (<span id="nb">0</span>)</h3>
+    <div id="joueurs"></div>
+    <h3>Classement</h3>
+    <ol id="classement"></ol>
+  </div>
+</main>
+<script>
+// ===== Questions de test (à remplacer) =====
+const QUESTIONS = [
+  {q:"2/5 = ?", choix:["2,5","0,4","0,25","25 %"], bonne:1},
+  {q:"25 % de 80 = ?", choix:["20","25","40","8"], bonne:0},
+  {q:"3 × (4 + 2) = ?", choix:["14","18","24","9"], bonne:1}
+];
+const COULEURS=["#ef4444","#3b82f6","#eab308","#22c55e"];
+
+const code = String(Math.floor(1000+Math.random()*9000));
+const PREFIXE = "ec-quizlive-";
+const joueurs = {};      // id -> {pseudo, score, conn}
+let iQ = -1, reponses = {}, debut = 0, ouvert = false;
+const journal = [];      // pour l'export
+
+const peer = new Peer(PREFIXE+code);
+peer.on('open', () => {
+  document.getElementById('code').textContent = code;
+  document.getElementById('statut').textContent = "Prêt ✔";
+  const url = new URL('eleve.html', location.href); url.searchParams.set('salle', code);
+  new QRCode(document.getElementById('qr'), {text:url.href, width:140, height:140});
+});
+peer.on('error', e => document.getElementById('statut').textContent = "Erreur : "+e.type);
+
+peer.on('connection', conn => {
+  conn.on('data', msg => {
+    if (msg.type==='rejoindre') {
+      joueurs[conn.peer] = {pseudo: msg.pseudo.slice(0,15), score:0, conn};
+      majJoueurs();
+      if (ouvert) envoyerQuestion(conn);
+    }
+    if (msg.type==='reponse' && ouvert && !(conn.peer in reponses)) {
+      const t = (Date.now()-debut)/1000;
+      reponses[conn.peer] = msg.choix;
+      const ok = msg.choix===QUESTIONS[iQ].bonne;
+      const pts = ok ? Math.max(500, Math.round(1000 - t*25)) : 0;
+      joueurs[conn.peer].score += pts;
+      journal.push([joueurs[conn.peer].pseudo, iQ+1, QUESTIONS[iQ].choix[msg.choix], ok?1:0, t.toFixed(1)]);
+      conn.send({type:'recu'});
+      majBarres(); majClassement();
+    }
+  });
+  conn.on('close', () => { delete joueurs[conn.peer]; majJoueurs(); });
+});
+
+function envoyerQuestion(conn){
+  const Q = QUESTIONS[iQ];
+  conn.send({type:'question', n:iQ+1, q:Q.q, choix:Q.choix});
+}
+function lancer(){
+  if (iQ+1 >= QUESTIONS.length){ document.getElementById('titreQ').textContent="Fin du quiz 🎉"; ouvert=false; diffuser({type:'fin'}); return; }
+  iQ++; reponses={}; debut=Date.now(); ouvert=true;
+  document.getElementById('titreQ').textContent = `Q${iQ+1}. ${QUESTIONS[iQ].q}`;
+  Object.values(joueurs).forEach(j => envoyerQuestion(j.conn));
+  majBarres();
+}
+function reveler(){
+  if (iQ<0) return; ouvert=false;
+  Object.entries(joueurs).forEach(([id,j]) => j.conn.send({type:'correction', bonne:QUESTIONS[iQ].bonne, juste: reponses[id]===QUESTIONS[iQ].bonne, score:j.score}));
+  majBarres(true);
+}
+function diffuser(m){ Object.values(joueurs).forEach(j=>j.conn.send(m)); }
+function majJoueurs(){
+  document.getElementById('nb').textContent = Object.keys(joueurs).length;
+  document.getElementById('joueurs').innerHTML = Object.values(joueurs).map(j=>`<span>${esc(j.pseudo)}</span>`).join('');
+  majClassement();
+}
+function majBarres(montrer){
+  const Q = QUESTIONS[iQ]; const cpt=[0,0,0,0];
+  Object.values(reponses).forEach(c=>cpt[c]++);
+  const max = Math.max(1,...cpt);
+  document.getElementById('barres').innerHTML = Q.choix.map((c,k)=>
+    `<div class="bar" style="background:${COULEURS[k]};width:${20+80*cpt[k]/max}%;opacity:${montrer&&k!==Q.bonne?.35:1}">${c} — ${cpt[k]}${montrer&&k===Q.bonne?' ✔':''}</div>`).join('');
+  document.getElementById('repondu').textContent = `${Object.keys(reponses).length} / ${Object.keys(joueurs).length} ont répondu`;
+}
+function majClassement(){
+  document.getElementById('classement').innerHTML = Object.values(joueurs)
+    .sort((a,b)=>b.score-a.score).slice(0,10)
+    .map(j=>`<li>${esc(j.pseudo)} — ${j.score}</li>`).join('');
+}
+function exporterCSV(){
+  const lignes = [["pseudo","question","reponse","juste","temps_s"], ...journal].map(l=>l.join(';')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(["﻿"+lignes],{type:'text/csv'}));
+  a.download=`quiz_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+</script></body></html>
