@@ -10,6 +10,14 @@ Ticket [#1](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/
 - **Écran « Presque ! »** quand il ne reste qu'un nombre différent de la cible, ou qu'aucun calcul ne permet plus de l'atteindre : message encourageant (« Tu n'étais qu'à 1 de la cible »), ou « Chemin bloqué » si l'élève est loin.
 - **Trois choix** : recommencer seul, recommencer avec un coup de pouce (−1 pt, barème inchangé) ou annuler le dernier calcul. Au clavier : Entrée, P, Retour arrière ; au doigt : gros boutons.
 
+## 15 décembre 2026 · Applications pour les révisions sur téléphone
+
+Demande d'Etienne : donner aux élèves une app de révision à ouvrir sur leur téléphone (une pièce jointe .html ouverte depuis Pronote ne marche pas sur iPhone).
+
+- Nouvelle section discrète [`revisions/`](revisions/), avec un lien en bas de la page d'accueil.
+- **Probabilités – Je révise (CAP)** : 5 étapes (cours court + exercices courts générés à l'infini, coups de pouce 1-2-3, 5 réussites par étape), puis un défi final de 10 questions avec bilan « Je sais… ».
+- QR code à imprimer : [`qr/revisions-cap-probabilites.png`](qr/revisions-cap-probabilites.png).
+
 ## 10 décembre 2026 · Jouer sur téléphone, ne plus rien perdre
 
 Demande d'Etienne : beaucoup d'élèves veulent ouvrir les jeux chez eux sur leur téléphone ; en classe, un appui sur « Précédent » a déjà effacé une partie.
