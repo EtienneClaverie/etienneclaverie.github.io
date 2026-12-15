@@ -1,0 +1,354 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<!-- PROF-RESET v1 : bouton ⟲ en bas à gauche, code prof. Les apps peuvent déclarer window.PROF_RESET=[{label:'…',run:function(){…}}] pour des resets par activité. -->
+<script>
+(function(){
+  var PWD='prof68',KEYS={},BLOCK=false;
+  try{
+    var P=Storage.prototype,g=P.getItem,s=P.setItem;
+    var tag=function(st,k){KEYS[(st===window.sessionStorage?'s':'l')+'\u0001'+k]=1};
+    P.getItem=function(k){tag(this,k);return g.apply(this,arguments)};
+    P.setItem=function(k){tag(this,k);if(BLOCK)return;return s.apply(this,arguments)};
+  }catch(e){}
+  if(!window.PROF_RESET)window.PROF_RESET=[];
+  function wipeAll(){BLOCK=true;
+    Object.keys(KEYS).forEach(function(x){var p=x.split('\u0001');try{(p[0]==='s'?sessionStorage:localStorage).removeItem(p[1])}catch(e){}});
+    location.reload()}
+  function ui(){
+    if(document.getElementById('profResetBtn'))return;
+    var css=document.createElement('style');
+    css.textContent='#profResetBtn{position:fixed;left:8px;bottom:8px;z-index:2147483646;width:34px;height:34px;border-radius:50%;border:1px solid #0003;background:#ffffffcc;color:#1d2433;font:700 18px system-ui;cursor:pointer;opacity:.45;padding:0;line-height:32px}#profResetBtn:hover{opacity:1}'+
+      '#profResetBox{position:fixed;inset:0;z-index:2147483647;background:#0008;display:flex;align-items:center;justify-content:center;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}'+
+      '#profResetBox .pr{background:#fff;color:#1d2433;border-radius:16px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 10px 40px #0005}'+
+      '#profResetBox h3{margin:0 0 10px;font-size:19px}#profResetBox input{font:inherit;padding:8px 10px;border:2px solid #d0d5dd;border-radius:10px;width:100%;box-sizing:border-box}'+
+      '#profResetBox button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;margin:6px 6px 0 0}'+
+      '#profResetBox .go{background:#1d2433;color:#fff}#profResetBox .no{background:#eef0f4;color:#1d2433}#profResetBox .opt{display:block;width:100%;text-align:left;background:#fff7e0;border:2px solid #e3b341;color:#5a3d00}'+
+      '#profResetBox .all{display:block;width:100%;text-align:left;background:#fee2e2;border:2px solid #dc2626;color:#7f1d1d}#profResetBox .err{color:#dc2626;font-weight:600;min-height:1.3em;margin-top:6px}';
+    document.head.appendChild(css);
+    var b=document.createElement('button');b.id='profResetBtn';b.type='button';b.title='Réinitialiser (prof)';b.textContent='⟲';
+    b.onclick=open;document.body.appendChild(b);
+  }
+  function open(){
+    var box=document.createElement('div');box.id='profResetBox';
+    box.innerHTML='<div class="pr"><h3>⟲ Réinitialiser (prof)</h3><input type="password" id="prPwd" placeholder="Code prof" autocomplete="off"><div class="err" id="prErr"></div><button class="go" id="prOk">Valider</button><button class="no" id="prNo">Annuler</button></div>';
+    document.body.appendChild(box);
+    var close=function(){box.remove()};
+    box.onclick=function(e){if(e.target===box)close()};
+    var pw=box.querySelector('#prPwd');pw.focus();
+    box.querySelector('#prNo').onclick=close;
+    var ok=function(){
+      if(pw.value.trim().toLowerCase()!==PWD){box.querySelector('#prErr').textContent='Code incorrect.';pw.value='';pw.focus();return}
+      var L=window.PROF_RESET||[],pr=box.querySelector('.pr');
+      pr.innerHTML='<h3>Que veux-tu remettre à zéro ?</h3>'+L.map(function(o,i){return '<button class="opt" data-i="'+i+'">🔄 '+o.label+'</button>'}).join('')+
+        '<button class="all" id="prAll">🧹 Tout remettre à zéro dans cette app'+(L.length?'':' (réponses, scores, chrono, prénom)')+'</button><button class="no" id="prNo2">Annuler</button>';
+      pr.querySelectorAll('.opt').forEach(function(x){x.onclick=function(){close();try{L[+x.dataset.i].run()}catch(e){wipeAll()}}});
+      pr.querySelector('#prAll').onclick=wipeAll;pr.querySelector('#prNo2').onclick=close;
+    };
+    box.querySelector('#prOk').onclick=ok;pw.onkeydown=function(e){if(e.key==='Enter')ok();if(e.key==='Escape')close()};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
+})();
+</script>
+<!-- /PROF-RESET -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Probas CAP – Je révise</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1d2433;--mute:#5b6475;--pri:#0f766e;--pril:#ccfbf1;--ok:#15803d;--okl:#dcfce7;--ko:#b91c1c;--kol:#fee2e2;--warn:#b45309;--warnl:#fef3c7;--line:#d0d5dd}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:10px 14px calc(10px);display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header button{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:7px 11px;font:inherit;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:14px 12px 80px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:0 0 12px;box-shadow:0 1px 3px #0001}
+h2{font-size:20px;margin:0 0 8px}h3{font-size:17px;margin:14px 0 6px}
+p{margin:6px 0}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:650;background:var(--pri);color:#fff;margin-top:10px;cursor:pointer}
+.btn.sec{background:#e7ecef;color:var(--ink)}
+.btn:disabled{opacity:.5}
+.mod{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:16px;padding:14px;margin:0 0 10px;font:inherit;color:inherit;box-shadow:0 1px 3px #0001;cursor:pointer}
+.mod .ic{font-size:28px;width:40px;text-align:center}
+.mod .t{flex:1}.mod .t b{display:block}.mod .t small{color:var(--mute)}
+.mod.done{border-color:var(--ok);background:#f0fdf4}
+.dots{display:flex;gap:5px;margin-top:4px}.dot{width:12px;height:12px;border-radius:50%;background:#e2e8f0}.dot.on{background:var(--ok)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:650;background:#e7ecef;color:var(--ink)}
+.tabs button.on{background:var(--pri);color:#fff}
+.retenir{background:var(--pril);border-left:6px solid var(--pri);border-radius:10px;padding:10px 12px;margin:8px 0}
+.ex{background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.start{background:var(--warnl);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:15px}
+.formule{font-size:19px;font-weight:700;text-align:center;padding:8px;background:#fff;border-radius:10px;margin:6px 0}
+.q{font-size:18px;font-weight:600}
+.ctx{color:var(--mute);font-size:15px}
+.ansrow{display:flex;gap:6px;margin-top:10px}
+.ansrow input{flex:1;min-width:0;font:inherit;font-size:20px;padding:12px;border:2px solid var(--line);border-radius:12px}
+.ansrow input:focus{outline:none;border-color:var(--pri)}
+.keys{display:flex;gap:6px;margin-top:6px}.keys button{flex:1;border:0;border-radius:10px;padding:10px;font:inherit;font-size:19px;font-weight:700;background:#e7ecef;color:var(--ink)}
+.choices button{display:block;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px;margin-top:8px;font:inherit;color:inherit}
+.choices button.sel{border-color:var(--pri);background:var(--pril)}
+.fb{border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:550}
+.fb.ok{background:var(--okl);color:var(--ok)}.fb.ko{background:var(--kol);color:var(--ko)}.fb.info{background:#eef2ff;color:#3730a3}
+.hints{display:flex;gap:6px;margin-top:12px}
+.hints button{flex:1;border:2px solid #e3b341;background:#fff7e0;color:#5a3d00;border-radius:12px;padding:8px 4px;font:inherit;font-size:14px;font-weight:650}
+.hints button:disabled{opacity:.45}
+.hint{background:#fff7e0;border-radius:10px;padding:8px 12px;margin-top:6px;font-size:15px}
+.prog{font-size:15px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.big{font-size:42px;font-weight:800;text-align:center;margin:4px 0}
+.js li{margin:6px 0}
+input.name{width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:12px}
+.small{font-size:14px;color:var(--mute)}
+table.t{border-collapse:collapse;width:100%;font-size:15px}table.t td,table.t th{border:1px solid var(--line);padding:6px;text-align:center}
+</style>
+</head><body>
+<header><h1 id="hTitle">🎲 Probas – Je révise</h1><button id="hHome" onclick="go('home')" hidden>🏠 Accueil</button></header>
+<main id="app"></main>
+<script>
+/* ===== Outils ===== */
+const KEY='cap_m2_probas_revision_v1';
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const f=x=>{const r=Math.round(x*10000)/10000;return String(r).replace('.',',')};
+const GOAL=5;
+function blank(){return{prenom:'',mods:{m1:0,m2:0,m3:0,m4:0,m5:0},best:null,last:null}}
+let S=blank();
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* Lecture d'une réponse : fraction 3/8, décimal 0,375, pourcentage 37,5 % */
+function parse(s,mode){
+  s=String(s).trim().replace(/\s/g,'').replace(/,/g,'.');
+  if(!s)return NaN;
+  let pct=false;if(s.endsWith('%')){pct=true;s=s.slice(0,-1)}
+  let v;
+  if(s.includes('/')){const[a,b]=s.split('/');v=Number(a)/Number(b)}else v=Number(s);
+  if(!isFinite(v))return NaN;
+  if(mode==='prob'&&pct)v=v/100;
+  return v;
+}
+function correct(v,q){
+  if(isNaN(v))return false;
+  const tol=q.mode==='prob'?0.0051:(q.mode==='pct'?0.051:0.001);
+  return Math.abs(v-q.answer)<tol;
+}
+
+/* ===== Les 5 modules ===== */
+const MODS=[
+{id:'m1',ic:'🎯',titre:'Le vocabulaire',js:'Je sais reconnaître une expérience aléatoire, lister ses issues et dire si un événement est impossible, possible ou certain.',
+cours:`<div class="retenir"><b>Expérience aléatoire</b> : on connaît tous les résultats possibles, mais on ne peut pas prévoir lequel va sortir.<br><b>Issue</b> : un résultat possible.<br><b>Événement</b> : une phrase qui décrit un ou plusieurs résultats (ex. « obtenir un nombre pair »).</div>
+<div class="retenir">Un événement est :<br>• <b>impossible</b> s'il ne peut jamais arriver ;<br>• <b>certain</b> s'il arrive à tous les coups ;<br>• <b>possible</b> s'il peut arriver, sans être sûr.</div>
+<div class="ex"><b>Exemple</b> : on lance un dé à 6 faces.<br>Issues : 1 ; 2 ; 3 ; 4 ; 5 ; 6 → <b>6 issues</b>.<br>« Obtenir 7 » est <b>impossible</b>. « Obtenir moins de 7 » est <b>certain</b>. « Obtenir 4 » est <b>possible</b>.</div>`,
+start:'Par où je commence ? J\'écris la liste de tous les résultats possibles.',
+gen(){return pick([g1a,g1b,g1b,g1c])()}},
+{id:'m2',ic:'📊',titre:'La fréquence',js:'Je sais calculer une fréquence et je sais qu\'elle change d\'une série à l\'autre (fluctuation).',
+cours:`<div class="retenir">La <b>fréquence</b> d'un résultat, c'est la part des essais où il est sorti.<div class="formule">fréquence = effectif ÷ effectif total</div>Elle est toujours entre 0 et 1. On peut l'écrire en % (× 100).</div>
+<div class="retenir"><b>Fluctuation</b> : deux séries de lancers ne donnent pas la même fréquence.<br>Quand on fait <b>beaucoup</b> d'essais, la fréquence <b>se stabilise</b> près de la probabilité.</div>
+<div class="ex"><b>Exemple</b> : 12 « Gagné » en 40 parties.<br>f = 12 ÷ 40 = <b>0,3</b>, soit <b>30 %</b>.</div>`,
+start:'Par où je commence ? Je repère le nombre de fois où c\'est arrivé, puis le nombre total d\'essais.',
+gen(){return pick([g2a,g2a,g2b,g2c])()}},
+{id:'m3',ic:'🎡',titre:'Calculer une probabilité',js:'Je sais calculer une probabilité : cas favorables ÷ cas possibles.',
+cours:`<div class="retenir">Quand toutes les issues ont la même chance de sortir :<div class="formule">p = cas favorables ÷ cas possibles</div><b>Cas possibles</b> : tous les résultats. <b>Cas favorables</b> : ceux qui réalisent l'événement.</div>
+<div class="ex"><b>Exemple</b> : la roue de Bio&amp;Co a 8 cases, dont 3 gagnantes.<br>p(gagner) = 3 ÷ 8 = <b>3/8</b> = <b>0,375</b> = <b>37,5 %</b>.</div>
+<p class="small">Dans l'app, tu peux répondre en fraction (3/8), en décimal (0,375) ou en % (37,5 %).</p>`,
+start:'Par où je commence ? Je compte TOUS les cas (en bas), puis les cas qui font gagner (en haut).',
+gen(){return pick([g3a,g3b,g3c,g3d])()}},
+{id:'m4',ic:'🔁',titre:'Écritures et contraire',js:'Je sais écrire une probabilité en fraction, en décimal et en %, et je sais calculer p(contraire) = 1 − p.',
+cours:`<div class="retenir">Une probabilité est <b>toujours entre 0 et 1</b> (entre 0 % et 100 %).<br>0 = impossible ; 1 = certain.</div>
+<div class="retenir">Trois écritures du même nombre :<br><b>1/4 = 0,25 = 25 %</b><br>Fraction → décimal : je divise (1 ÷ 4).<br>Décimal → % : je multiplie par 100.</div>
+<div class="retenir"><b>Événement contraire</b> : « ne pas gagner » est le contraire de « gagner ».<div class="formule">p(contraire) = 1 − p</div></div>
+<div class="ex"><b>Exemple</b> : p(gagner) = 0,1 → p(perdre) = 1 − 0,1 = <b>0,9</b>.</div>`,
+start:'Par où je commence ? Je repère dans quelle écriture on me donne le nombre, et dans laquelle on me le demande.',
+gen(){return pick([g4a,g4b,g4c,g4c,g4d])()}},
+{id:'m5',ic:'🌳',titre:'Deux épreuves et prévision',js:'Je sais compter les issues de deux épreuves et prévoir un nombre de gagnants (p × nombre de joueurs).',
+cours:`<div class="retenir"><b>Deux épreuves</b> (ex. lancer une pièce 2 fois) : je fais un arbre ou une liste.<br>Pièce 2 fois : PP ; PF ; FP ; FF → <b>4 issues</b>.<br>Astuce : nombre d'issues = 2 × 2 = 4.</div>
+<div class="retenir"><b>Prévoir</b> : si p(gagner) = 0,3 et que 200 clients jouent, on peut prévoir environ<div class="formule">0,3 × 200 = 60 gagnants</div></div>
+<div class="ex"><b>Exemple</b> : boisson (café ou thé) et gâteau (cookie, muffin, tarte) → 2 × 3 = <b>6 menus</b>.</div>`,
+start:'Par où je commence ? Je dessine l\'arbre ou j\'écris la liste des possibilités.',
+gen(){return pick([g5a,g5b,g5c,g5c])()}}
+];
+
+/* --- M1 --- */
+function g1a(){const c=pick([
+['On lance une pièce de monnaie.',2,'Pile ; Face'],
+['On lance un dé à 6 faces.',6,'1 ; 2 ; 3 ; 4 ; 5 ; 6'],
+['On fait tourner une roue de 8 cases numérotées de 1 à 8.',8,'1 ; 2 ; 3 ; 4 ; 5 ; 6 ; 7 ; 8'],
+['On tire une boule dans une urne qui contient des boules rouges, bleues et vertes. On note la couleur.',3,'rouge ; bleu ; vert'],
+['Un client tire au hasard un bon de réduction parmi : −5 %, −10 %, −20 %, −50 %.',4,'−5 % ; −10 % ; −20 % ; −50 %'],
+['On tire une carte et on note sa famille (cœur, carreau, trèfle, pique).',4,'cœur ; carreau ; trèfle ; pique']]);
+return{q:c[0]+' Combien y a-t-il d\'issues possibles ?',mode:'int',answer:c[1],
+hints:['Une issue, c\'est un résultat possible.','Écris la liste de tous les résultats possibles, puis compte-les.','La liste : '+c[2]+'. Il reste à compter.'],
+expl:'Issues : '+c[2]+' → '+c[1]+' issues.'}}
+function g1b(){const c=pick([
+['On lance un dé à 6 faces.','obtenir 7',0,'Le dé n\'a pas de face 7.'],
+['On lance un dé à 6 faces.','obtenir un nombre plus petit que 7',2,'Toutes les faces (1 à 6) sont plus petites que 7.'],
+['On lance un dé à 6 faces.','obtenir 4',1,'Ça peut arriver, mais ce n\'est pas sûr.'],
+['On lance un dé à 6 faces.','obtenir un nombre pair',1,'2, 4 ou 6 peuvent sortir, mais pas à coup sûr.'],
+['On lance un dé à 6 faces.','obtenir 0',0,'Il n\'y a pas de face 0.'],
+['Une urne ne contient que des boules rouges.','tirer une boule rouge',2,'Toutes les boules sont rouges.'],
+['Une urne ne contient que des boules rouges.','tirer une boule verte',0,'Il n\'y a aucune boule verte.'],
+['La roue de Bio&Co a 8 cases dont 3 gagnantes.','gagner',1,'On peut tomber sur une case gagnante, mais pas à coup sûr.'],
+['On lance une pièce.','obtenir Pile ou Face',2,'Il n\'y a que ces deux résultats.']]);
+return{ctx:c[0],q:'Événement : « '+c[1]+' ». Il est…',type:'choice',choices:['Impossible','Possible','Certain'],answer:c[2],
+hints:['Demande-toi : est-ce que ça peut arriver ?','Si ça n\'arrive jamais → impossible. Si ça arrive à tous les coups → certain. Sinon → possible.','Écris la liste des résultats et regarde combien réalisent l\'événement : aucun, quelques-uns ou tous ?'],
+expl:c[3]}}
+function g1c(){const c=pick([
+['Lancer un dé et noter le résultat.',0],['Calculer le prix de 3 articles à 2 €.',1],['Tirer au sort un client gagnant.',0],
+['Lancer une pièce de monnaie.',0],['Compter le nombre de jours dans une semaine.',1],['Gratter un ticket de jeu.',0],['Multiplier 4 par 5.',1]]);
+return{q:'« '+c[0]+' » Est-ce une expérience aléatoire ?',type:'choice',choices:['Oui','Non'],answer:c[1],
+hints:['Est-ce qu\'on peut savoir à l\'avance le résultat ?','Aléatoire = on connaît les résultats possibles, mais on ne peut pas prévoir lequel sort.','Si on peut calculer ou connaître le résultat à l\'avance → ce n\'est PAS aléatoire.'],
+expl:c[1]===0?'On ne peut pas prévoir le résultat : c\'est aléatoire.':'On connaît le résultat à l\'avance : ce n\'est pas aléatoire.'}}
+/* --- M2 --- */
+const ctx2=[['À la roue de Bio&Co, sur {N} parties, il y a eu {k} parties gagnées.','des parties gagnées'],
+['On a lancé un dé {N} fois et obtenu {k} fois le 6.','du 6'],['Sur {N} clients interrogés, {k} ont une carte de fidélité.','des clients avec une carte'],
+['On a tiré {N} fois une boule dans une urne, et on a eu {k} fois une boule rouge.','des boules rouges']];
+function freqData(){const N=pick([10,20,25,40,50,100,200]);const k=ri(1,N-1);const c=pick(ctx2);return{N,k,t:c[0].replace('{N}',N).replace('{k}',k),w:c[1]}}
+function g2a(){const d=freqData();return{ctx:d.t,q:'Calcule la fréquence '+d.w+' (en nombre décimal).',mode:'dec',answer:d.k/d.N,
+hints:['La fréquence compare le nombre de fois où c\'est arrivé au nombre total d\'essais.','fréquence = effectif ÷ effectif total.','Calcule '+d.k+' ÷ '+d.N+' à la calculatrice.'],
+expl:'f = '+d.k+' ÷ '+d.N+' = '+f(d.k/d.N)+'.'}}
+function g2b(){const d=freqData();return{ctx:d.t,q:'Calcule la fréquence '+d.w+' en pourcentage.',mode:'pct',answer:d.k/d.N*100,
+hints:['Calcule d\'abord la fréquence en décimal.','fréquence = '+d.k+' ÷ '+d.N+', puis × 100 pour avoir des %.','('+d.k+' ÷ '+d.N+') × 100 = ?'],
+expl:'f = '+d.k+' ÷ '+d.N+' = '+f(d.k/d.N)+' → '+f(d.k/d.N*100)+' %.'}}
+function g2c(){const c=pick([
+['Deux élèves lancent chacun une pièce 20 fois. Ont-ils forcément la même fréquence de Pile ?',['Oui, forcément','Non : la fréquence fluctue'],1,'D\'une série à l\'autre, la fréquence change : c\'est la fluctuation.'],
+['Quand on fait 1 000 lancers ou plus, la fréquence…',['change énormément à chaque fois','se stabilise près de la probabilité','devient égale à 1'],1,'Avec beaucoup d\'essais, la fréquence se rapproche de la probabilité.'],
+['Une fréquence peut-elle valoir 1,4 ?',['Oui','Non, elle est toujours entre 0 et 1'],1,'On divise une partie par le total : le résultat ne dépasse jamais 1.'],
+['Sur 10 lancers de pièce, on obtient 7 Pile. La pièce est-elle truquée ?',['Oui, sûrement','Pas forcément : 10 lancers, c\'est trop peu'],1,'Sur peu d\'essais, la fréquence peut être loin de 0,5. Il faut beaucoup de lancers pour conclure.']]);
+return{q:c[0],type:'choice',choices:c[1],answer:c[2],hints:['Relis l\'encadré « Fluctuation » dans le cours.','Peu d\'essais → la fréquence bouge beaucoup. Beaucoup d\'essais → elle se stabilise.','Une fréquence = une partie ÷ le total : elle est entre 0 et 1.'],expl:c[3]}}
+/* --- M3 --- */
+function probQ(ctx,q,fav,tot,favTxt,totTxt){return{ctx,q,mode:'prob',answer:fav/tot,
+hints:['Compte d\'abord les cas possibles (tous), puis les cas favorables (ceux qui réalisent l\'événement).','p = cas favorables ÷ cas possibles.','Ici : cas favorables = '+favTxt+', cas possibles = '+totTxt+'. Écris '+fav+'/'+tot+'.'],
+expl:'p = '+fav+'/'+tot+(Math.abs(fav/tot*1000-Math.round(fav/tot*1000))<1e-9?' = '+f(fav/tot)+' (soit '+f(fav/tot*100)+' %).':' ≈ '+f(Math.round(fav/tot*100)/100)+' (environ '+f(Math.round(fav/tot*100))+' %).')}}
+function g3a(){const n=pick([4,5,8,10,12,20]);const g=ri(1,n-1);return probQ('La roue d\'un magasin a '+n+' cases identiques, dont '+g+' gagnante'+(g>1?'s':'')+'.','Quelle est la probabilité de gagner ?',g,n,g,n)}
+function g3b(){const r=ri(1,6),b=ri(1,6),v=ri(1,4),t=r+b+v;const c=pick([['rouge',r],['bleue',b],['verte',v]]);
+return probQ('Une urne contient '+r+' boule'+(r>1?'s':'')+' rouge'+(r>1?'s':'')+', '+b+' bleue'+(b>1?'s':'')+' et '+v+' verte'+(v>1?'s':'')+'. On tire une boule au hasard.','Quelle est la probabilité de tirer une boule '+c[0]+' ?',c[1],t,c[1]+' boules '+c[0]+'s',r+' + '+b+' + '+v+' = '+t)}
+function g3c(){const c=pick([['obtenir 6',1,'le 6'],['obtenir un nombre pair',3,'2, 4, 6'],['obtenir un nombre plus grand que 4',2,'5, 6'],['obtenir un multiple de 3',2,'3, 6'],['obtenir 1 ou 2',2,'1, 2'],['obtenir un nombre impair',3,'1, 3, 5'],['obtenir un nombre plus petit que 5',4,'1, 2, 3, 4']]);
+return probQ('On lance un dé équilibré à 6 faces.','Quelle est la probabilité de '+c[0]+' ?',c[1],6,c[1]+' ('+c[2]+')','6 (1 à 6)')}
+function g3d(){const N=pick([20,40,50,100,200]);const g=ri(1,Math.floor(N/4));return probQ('Pour l\'anniversaire du magasin, il y a '+N+' tickets à gratter, dont '+g+' gagnant'+(g>1?'s':'')+'. Un client en prend un au hasard.','Quelle est la probabilité qu\'il gagne ?',g,N,g,N)}
+/* --- M4 --- */
+function g4a(){const c=pick([[1,2],[1,4],[3,4],[1,5],[2,5],[1,10],[3,10],[1,8],[3,8],[1,20],[7,10]]);
+return{q:'Écris la probabilité '+c[0]+'/'+c[1]+' en nombre décimal.',mode:'dec',answer:c[0]/c[1],hints:['Une fraction, c\'est une division.',c[0]+'/'+c[1]+' veut dire '+c[0]+' ÷ '+c[1]+'.','Tape '+c[0]+' ÷ '+c[1]+' à la calculatrice.'],expl:c[0]+' ÷ '+c[1]+' = '+f(c[0]/c[1])+'.'}}
+function g4b(){const p=pick([0.5,0.25,0.75,0.1,0.2,0.05,0.4,0.125,0.6,0.35,0.02]);const toPct=Math.random()<0.6;
+return toPct?{q:'Écris la probabilité '+f(p)+' en pourcentage.',mode:'pct',answer:p*100,hints:['Pour passer en %, on multiplie par 100.',f(p)+' × 100 = ?','Exemple : 0,25 × 100 = 25 %.'],expl:f(p)+' × 100 = '+f(p*100)+' %.'}
+:{q:'Écris la probabilité '+f(p*100)+' % en nombre décimal.',mode:'dec',answer:p,hints:['Pour passer de % à décimal, on divise par 100.',f(p*100)+' ÷ 100 = ?','Exemple : 25 % → 25 ÷ 100 = 0,25.'],expl:f(p*100)+' ÷ 100 = '+f(p)+'.'}}
+function g4c(){const p=pick([0.1,0.2,0.25,0.3,0.35,0.4,0.15,0.05,0.6,0.7,0.45]);const c=pick([['gagner un bon d\'achat','ne pas gagner de bon d\'achat'],['tomber sur une case rouge','ne pas tomber sur une case rouge'],['qu\'un client ait une carte de fidélité','qu\'il n\'ait pas de carte de fidélité']]);
+return{q:'La probabilité de '+c[0]+' est '+f(p)+'. Quelle est la probabilité de '+c[1]+' ?',mode:'prob',answer:1-p,hints:['« '+c[1]+' » est l\'événement contraire.','p(contraire) = 1 − p.','Calcule 1 − '+f(p)+'.'],expl:'1 − '+f(p)+' = '+f(1-p)+'.'}}
+function g4d(){const valid=shuffle(['0','0,5','1','3/4','0,99','25 %','1/3']).slice(0,3);const bad=pick(['1,2','−0,3','150 %','5/4','2']);const ch=shuffle([...valid,bad]);
+return{q:'Laquelle de ces valeurs ne peut PAS être une probabilité ?',type:'choice',choices:ch,answer:ch.indexOf(bad),hints:['Une probabilité est toujours entre 0 et 1.','Transforme chaque valeur en décimal pour comparer.','Cherche celle qui est plus grande que 1 (ou 100 %) ou négative.'],expl:bad+' n\'est pas entre 0 et 1 (ou entre 0 % et 100 %).'}}
+/* --- M5 --- */
+function g5a(){const c=pick([['Un client choisit une boisson (café ou thé) et un gâteau (cookie, muffin ou tarte). Combien de menus différents sont possibles ?',6,'2 boissons × 3 gâteaux = 6'],
+['On lance une pièce 2 fois. Combien d\'issues sont possibles ?',4,'PP ; PF ; FP ; FF → 2 × 2 = 4'],['Un t-shirt existe en 3 tailles (S, M, L) et en 4 couleurs. Combien de choix différents ?',12,'3 × 4 = 12'],
+['On lance une pièce 3 fois. Combien d\'issues sont possibles ?',8,'2 × 2 × 2 = 8'],['Un client choisit un sandwich (jambon ou poulet) et une boisson (eau, jus ou soda). Combien de formules ?',6,'2 × 3 = 6']]);
+return{q:c[0],mode:'int',answer:c[1],hints:['Dessine un arbre : une branche par premier choix.','Au bout de chaque branche, ajoute toutes les possibilités du 2e choix.','Astuce : nombre de possibilités = (choix 1) × (choix 2).'],expl:c[2]+'.'}}
+function g5b(){const c=pick([['obtenir deux fois Pile',1,'PP'],['obtenir au moins une fois Pile',3,'PP, PF, FP'],['obtenir une fois Pile et une fois Face',2,'PF, FP'],['obtenir deux fois Face',1,'FF']]);
+return{ctx:'On lance une pièce 2 fois. Issues : PP ; PF ; FP ; FF.',q:'Quelle est la probabilité de '+c[0]+' ?',mode:'prob',answer:c[1]/4,hints:['Il y a 4 issues possibles (cas possibles).','Entoure les issues qui réalisent l\'événement : ce sont les cas favorables.','Cas favorables : '+c[2]+'. Écris '+c[1]+'/4.'],expl:'Cas favorables : '+c[2]+' → p = '+c[1]+'/4 = '+f(c[1]/4)+'.'}}
+function g5c(){const p=pick([0.1,0.2,0.25,0.05,0.3,0.4,0.15]);const N=pick([40,60,80,100,120,200,300,400,500]);
+return{q:'La probabilité qu\'un client gagne à la roue est '+f(p)+'. '+N+' clients jouent. Combien de gagnants peut-on prévoir environ ?',mode:'int',answer:Math.round(p*N),hints:['On cherche une part des '+N+' clients.','Nombre de gagnants prévus = p × nombre de joueurs.','Calcule '+f(p)+' × '+N+'.'],expl:f(p)+' × '+N+' = '+Math.round(p*N)+' gagnants environ.'}}
+
+/* ===== Affichage ===== */
+const app=document.getElementById('app');
+let view='home',cur=null,tab='cours',Q=null,tries=0,hintN=0,sel=null,locked=false;
+let D=null; // défi
+function go(v,m){view=v;if(m)cur=m;window.scrollTo(0,0);render()}
+function esc(s){return String(s).replace(/&(?!amp;)/g,'&amp;').replace(/</g,'&lt;')}
+function render(){
+  document.getElementById('hHome').hidden=view==='home';
+  document.getElementById('hTitle').textContent=view==='home'?'🎲 Probas – Je révise':(view==='defi'||view==='res'?'🏆 Défi final':MODS.find(m=>m.id===cur).ic+' '+MODS.find(m=>m.id===cur).titre);
+  if(view==='home')return home();
+  if(view==='mod')return modv();
+  if(view==='defi')return defiv();
+  if(view==='res')return resv();
+}
+function home(){
+  const doneN=MODS.filter(m=>S.mods[m.id]>=GOAL).length;
+  app.innerHTML=`<div class="card"><h2>Salut${S.prenom?' '+esc(S.prenom):''} 👋</h2>
+<p>Pour réviser l'évaluation de probabilités : <b>5 petites étapes</b>, puis un <b>défi final</b>.</p>
+<div class="start">👉 <b>Par où je commence ?</b> Étape 1. Je lis le cours (2 min), puis je fais ${GOAL} petites réussites. Je peux demander un coup de pouce à chaque question.</div>
+${S.prenom?'':'<input class="name" id="nm" placeholder="Mon prénom (facultatif)" maxlength="20"><button class="btn sec" id="nmb">Enregistrer</button>'}</div>
+${MODS.map((m,i)=>{const n=Math.min(S.mods[m.id],GOAL);return `<button class="mod ${n>=GOAL?'done':''}" onclick="openMod('${m.id}')"><span class="ic">${n>=GOAL?'✅':m.ic}</span><span class="t"><b>${i+1}. ${m.titre}</b><small>${n>=GOAL?'Réussi ! Tu peux t\'entraîner encore.':n+' / '+GOAL+' réussites'}</small><span class="dots">${Array.from({length:GOAL},(_,j)=>`<span class="dot ${j<n?'on':''}"></span>`).join('')}</span></span></button>`}).join('')}
+<button class="mod" onclick="startDefi()" style="border-color:#e3b341;background:#fffbeb"><span class="ic">🏆</span><span class="t"><b>Défi final : 10 questions</b><small>${S.best!==null?'Meilleur score : '+S.best+' / 10':(doneN<5?'Conseillé après les 5 étapes (mais tu peux essayer !)':'Tu es prêt·e !')}</small></span></button>
+<p class="small">Ta progression reste enregistrée sur ce téléphone. Pense à noter tes résultats sur ta fiche de suivi.</p>`;
+  const b=document.getElementById('nmb');if(b)b.onclick=()=>{S.prenom=document.getElementById('nm').value.trim().slice(0,20);save();home()};
+}
+function openMod(id){cur=id;tab='cours';Q=null;go('mod')}
+function modv(){
+  const m=MODS.find(x=>x.id===cur);
+  let h=`<div class="tabs"><button class="${tab==='cours'?'on':''}" onclick="tab='cours';render()">📘 Le cours</button><button class="${tab==='ex'?'on':''}" onclick="tab='ex';render()">✏️ Je m'entraîne</button></div>`;
+  if(tab==='cours'){
+    h+=`<div class="card">${m.cours}<p><b>À la fin, je pourrai dire :</b> « ${m.js} »</p><button class="btn" onclick="tab='ex';render()">Je m'entraîne ✏️</button></div>`;
+    app.innerHTML=h;return;
+  }
+  if(!Q)newQ();
+  const n=Math.min(S.mods[cur],GOAL);
+  h+=`<div class="card"><div class="prog"><span>Réussites : <b>${S.mods[cur]}</b>${S.mods[cur]>=GOAL?' ✅':' / '+GOAL}</span><span class="dots">${Array.from({length:GOAL},(_,j)=>`<span class="dot ${j<n?'on':''}"></span>`).join('')}</span></div>
+<div class="start">${m.start}</div>${qHTML(Q)}<div id="fb"></div>
+<div class="hints">${[1,2,3].map(i=>`<button onclick="hint(${i})" ${i!==hintN+1||locked?'disabled':''}>💡 Coup de pouce ${i}</button>`).join('')}</div><div id="hz">${Q.hints.slice(0,hintN).map((x,i)=>`<div class="hint"><b>${i+1}.</b> ${esc(x)}</div>`).join('')}</div>
+<div id="act"><button class="btn" onclick="check()">Vérifier</button></div></div>`;
+  app.innerHTML=h;bindQ();
+}
+function newQ(){Q=MODS.find(x=>x.id===cur).gen();tries=0;hintN=0;sel=null;locked=false}
+function qHTML(q){
+  let h=(q.ctx?`<p class="ctx">${esc(q.ctx)}</p>`:'')+`<p class="q">${esc(q.q)}</p>`;
+  if(q.type==='choice')h+=`<div class="choices">${q.choices.map((c,i)=>`<button data-i="${i}">${esc(c)}</button>`).join('')}</div>`;
+  else{h+=`<div class="ansrow"><input id="ans" inputmode="decimal" autocomplete="off" placeholder="${q.mode==='prob'?'ex. 3/8 ou 0,375':(q.mode==='pct'?'ex. 30':'ta réponse')}">${q.mode==='pct'?'<span style="align-self:center;font-size:20px;font-weight:700">%</span>':''}</div>`;
+    if(q.mode==='prob'||q.mode==='dec')h+=`<div class="keys"><button data-k="/">/</button><button data-k=",">,</button>${q.mode==='prob'?'<button data-k="%">%</button>':''}<button data-k="⌫">⌫</button></div>`}
+  return h;
+}
+function bindQ(){
+  document.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>{if(locked)return;sel=+b.dataset.i;document.querySelectorAll('.choices button').forEach(x=>x.classList.toggle('sel',x===b))});
+  const a=document.getElementById('ans');
+  if(a){a.onkeydown=e=>{if(e.key==='Enter')(view==='defi'?dCheck:check)()};
+    document.querySelectorAll('.keys button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;a.value=k==='⌫'?a.value.slice(0,-1):a.value+k;a.focus()})}
+}
+function getOk(q){
+  if(q.type==='choice'){if(sel===null)return null;return sel===q.answer}
+  const v=document.getElementById('ans').value;if(!v.trim())return null;return correct(parse(v,q.mode),q);
+}
+function solTxt(q){return q.type==='choice'?'Réponse : '+q.choices[q.answer]+'. '+q.expl:q.expl}
+function check(){
+  if(locked)return;const ok=getOk(Q);const fb=document.getElementById('fb');
+  if(ok===null){fb.innerHTML='<div class="fb info">Donne une réponse d\'abord 🙂</div>';return}
+  tries++;
+  if(ok){locked=true;S.mods[cur]++;save();
+    const msg=S.mods[cur]===GOAL?'🎉 Étape réussie ! '+GOAL+' réussites. Tu peux passer à la suite ou continuer.':pick(['✅ Bravo !','✅ Exact !','✅ Bien joué !','✅ C\'est ça !']);
+    fb.innerHTML=`<div class="fb ok">${msg}<br><span style="font-weight:400">${esc(solTxt(Q))}</span></div>`;
+    document.getElementById('act').innerHTML='<button class="btn" onclick="newQ();render()">Question suivante ➜</button>'+(S.mods[cur]>=GOAL?'<button class="btn sec" onclick="go(\'home\')">Retour aux étapes</button>':'');
+    document.querySelectorAll('.prog').forEach(()=>{});updProg();
+  }else if(tries<2){fb.innerHTML=`<div class="fb ko">Pas encore. ${hintN<3?'Prends le coup de pouce '+(hintN+1)+' et réessaie.':'Relis les coups de pouce et réessaie.'}</div>`}
+  else{locked=true;fb.innerHTML=`<div class="fb ko">Voici la correction. Lis-la, puis essaie une nouvelle question.<br><span style="font-weight:400">${esc(solTxt(Q))}</span></div>`;
+    document.getElementById('act').innerHTML='<button class="btn" onclick="newQ();render()">Nouvelle question ➜</button>'}
+  document.querySelectorAll('.hints button').forEach(b=>b.disabled=true);
+  if(!locked)document.querySelectorAll('.hints button').forEach((b,i)=>b.disabled=i!==hintN);
+}
+function updProg(){const n=Math.min(S.mods[cur],GOAL);const p=document.querySelector('.prog');if(p)p.innerHTML=`<span>Réussites : <b>${S.mods[cur]}</b>${S.mods[cur]>=GOAL?' ✅':' / '+GOAL}</span><span class="dots">${Array.from({length:GOAL},(_,j)=>`<span class="dot ${j<n?'on':''}"></span>`).join('')}</span>`}
+function hint(i){if(i!==hintN+1||locked)return;hintN=i;
+  document.getElementById('hz').innerHTML=Q.hints.slice(0,hintN).map((x,k)=>`<div class="hint"><b>${k+1}.</b> ${esc(x)}</div>`).join('');
+  document.querySelectorAll('.hints button').forEach((b,k)=>b.disabled=k!==hintN)}
+
+/* ===== Défi final ===== */
+function startDefi(){const qs=[];MODS.forEach(m=>{qs.push({m:m.id,q:m.gen()});qs.push({m:m.id,q:m.gen()})});D={qs:shuffle(qs),i:0,score:0,miss:{}};sel=null;locked=false;go('defi')}
+function defiv(){const it=D.qs[D.i];Q=it.q;
+  app.innerHTML=`<div class="card"><div class="prog"><span>Question <b>${D.i+1}</b> / 10</span><span>Score : <b>${D.score}</b></span></div>
+<p class="small">${MODS.find(m=>m.id===it.m).ic} ${MODS.find(m=>m.id===it.m).titre} — une seule tentative, pas de coup de pouce.</p>${qHTML(Q)}<div id="fb"></div><div id="act"><button class="btn" onclick="dCheck()">Valider</button></div></div>`;
+  sel=null;locked=false;bindQ()}
+function dCheck(){if(locked)return;const ok=getOk(Q);const fb=document.getElementById('fb');
+  if(ok===null){fb.innerHTML='<div class="fb info">Donne une réponse d\'abord 🙂</div>';return}
+  locked=true;const it=D.qs[D.i];
+  if(ok){D.score++;fb.innerHTML=`<div class="fb ok">✅ Juste !</div>`}else{D.miss[it.m]=(D.miss[it.m]||0)+1;fb.innerHTML=`<div class="fb ko">❌ ${esc(solTxt(Q))}</div>`}
+  document.getElementById('act').innerHTML=`<button class="btn" onclick="dNext()">${D.i<9?'Suivante ➜':'Voir mon résultat 🏆'}</button>`}
+function dNext(){D.i++;if(D.i>=10){S.last=D.score;if(S.best===null||D.score>S.best)S.best=D.score;save();go('res')}else{window.scrollTo(0,0);defiv()}}
+function resv(){const s=D.score;
+  const msg=s>=9?'Excellent, tu es prêt·e pour l\'évaluation ! 🌟':s>=7?'Très bien ! Revois juste les points marqués 🔁.':s>=5?'C\'est en bonne voie. Refais les étapes marquées 🔁, puis retente le défi.':'Tu as commencé, c\'est le plus important. Refais les étapes 🔁 tranquillement, une par une.';
+  app.innerHTML=`<div class="card"><h2>${S.prenom?esc(S.prenom)+', ton':'Ton'} résultat</h2><div class="big">${s} / 10</div><p>${msg}</p><p class="small">Meilleur score : ${S.best} / 10</p></div>
+<div class="card"><h3>Mes « Je sais… »</h3><ul class="js">${MODS.map(m=>`<li>${D.miss[m.id]?'🔁':'✅'} ${m.js}${D.miss[m.id]?` <a href="#" onclick="openMod('${m.id}');return false">→ revoir</a>`:''}</li>`).join('')}</ul>
+<p class="small">Recopie ton score et la question qui t'a posé le plus de problème sur ta fiche de suivi.</p>
+<button class="btn" onclick="startDefi()">Refaire un défi</button><button class="btn sec" onclick="go('home')">Retour aux étapes</button></div>`}
+
+/* ===== Resets prof ===== */
+PROF_RESET.push(
+  ...MODS.map((m,i)=>({label:`Étape ${i+1} (${m.titre}) : réussites à zéro`,run:()=>{S.mods[m.id]=0;save();Q=null;go('home')}})),
+  {label:'Défi final : effacer meilleur score',run:()=>{S.best=null;S.last=null;D=null;save();go('home')}},
+  {label:'Élève suivant (efface prénom et toute la progression)',run:()=>{S=blank();save();Q=null;D=null;go('home')}}
+);
+render();
+</script>
+</body></html>
