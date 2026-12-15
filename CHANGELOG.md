@@ -2,6 +2,12 @@
 
 Toutes les modifications des ressources, de la plus récente à la plus ancienne. Le détail technique de chaque modification est dans l'[historique des commits](https://github.com/EtienneClaverie/etienneclaverie.github.io/commits/main).
 
+## 16 décembre 2026 · QR codes à projeter
+
+- Nouvelle page [`qr/`](qr/) : toutes les ressources (classes, activités, révisions, jeux, quiz live) avec leur QR code, une recherche, et un clic pour l'afficher en grand à projeter. Les QR codes sont fabriqués dans le navigateur : rien à télécharger.
+- Lien « 📱 QR code de cette page » sur chaque page de classe ; lien depuis la page d'accueil.
+- Pour les mainteneurs : `python3 outils/qr_liste.py` met à jour la liste après un ajout.
+
 ## 16 décembre 2026 · Espace élèves « Mes cours »
 
 - Nouvelle arborescence [`classe/`](classe/) : une page par classe (3PM, CAP 1re et Terminale, 2nde, 1re et Terminale Bac Pro), avec un fil d'Ariane, accessible depuis la page d'accueil.
