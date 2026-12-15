@@ -5,18 +5,30 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#f1f5f9}
-header{display:flex;gap:24px;align-items:center;padding:16px 24px;background:#1e293b}
+header{display:flex;gap:24px;align-items:center;padding:12px 24px;background:#1e293b;flex-wrap:wrap}
 #qr{background:#fff;padding:8px;border-radius:8px}
-.code{font-size:48px;font-weight:800;letter-spacing:6px;color:#facc15}
-main{display:grid;grid-template-columns:2fr 1fr;gap:24px;padding:24px}
-.card{background:#1e293b;border-radius:12px;padding:20px}
-button{font-size:18px;padding:10px 18px;border:0;border-radius:8px;background:#22c55e;color:#fff;cursor:pointer;margin-right:8px}
-button.sec{background:#475569}
-.bar{height:34px;margin:6px 0;border-radius:6px;display:flex;align-items:center;padding-left:10px;font-weight:700;min-width:40px;transition:width .3s}
-#joueurs span{display:inline-block;background:#334155;padding:4px 10px;border-radius:20px;margin:3px}
-ol li{font-size:20px;margin:4px 0}
+.code{font-size:44px;font-weight:800;letter-spacing:6px;color:#facc15}
 #statut{color:#94a3b8}
+.reglages{margin-left:auto;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.reglages select,.reglages input{font-size:15px;padding:4px;border-radius:6px;border:0}
+main{display:grid;grid-template-columns:2fr 1fr;gap:20px;padding:20px}
+.card{background:#1e293b;border-radius:12px;padding:20px}
+button{font-size:18px;padding:10px 18px;border:0;border-radius:8px;background:#22c55e;color:#fff;cursor:pointer;margin:4px 8px 4px 0}
+button.sec{background:#475569}
+#niveau{display:inline-block;padding:4px 14px;border-radius:20px;font-weight:800;font-size:18px;margin-bottom:8px}
+#titreQ{font-size:34px;white-space:pre-line;line-height:1.3;margin:6px 0 12px}
+#chrono{font-size:28px;color:#facc15;font-weight:800}
+.bar{height:38px;margin:6px 0;border-radius:6px;display:flex;align-items:center;padding-left:10px;font-weight:700;font-size:19px;min-width:380px;white-space:nowrap;transition:width .3s}
+#expl{display:none;margin-top:14px;padding:14px;border-radius:10px;background:#0f172a;border-left:6px solid #22c55e;font-size:22px;white-space:pre-line}
+#balance{display:block;margin:10px auto 0}
+#joueurs span{display:inline-block;background:#334155;padding:4px 10px;border-radius:20px;margin:3px}
+ol li{font-size:19px;margin:4px 0}
+.jauge{height:26px;background:#334155;border-radius:13px;overflow:hidden;margin:6px 0}
+.jauge div{height:100%;background:linear-gradient(90deg,#22c55e,#facc15);width:0;transition:width .5s}
+#bandeau{position:fixed;inset:0;background:rgba(15,23,42,.95);display:none;align-items:center;justify-content:center;flex-direction:column;font-size:60px;font-weight:900;text-align:center;z-index:9}
+#bandeau small{font-size:28px;font-weight:600;color:#94a3b8;margin-top:16px}
 </style></head><body>
+<div id="bandeau" onclick="this.style.display='none'"></div>
 <header>
   <div id="qr"></div>
   <div>
@@ -24,11 +36,18 @@ ol li{font-size:20px;margin:4px 0}
     <div class="code" id="code">…</div>
     <div id="statut">Connexion au service…</div>
   </div>
+  <div class="reglages">
+    <label>Quiz : <select id="choixQuiz" onchange="changerQuiz(this.value)"></select></label>
+    <label>✏️ Réflexion écrite avant de voter : <input id="attente" type="number" min="0" max="120" value="20" style="width:60px"> s</label>
+  </div>
 </header>
 <main>
   <div class="card">
-    <h2 id="titreQ">En attente des joueurs</h2>
+    <div id="niveau"></div>
+    <div id="titreQ">En attente des joueurs</div>
+    <div id="chrono"></div>
     <div id="barres"></div>
+    <div id="expl"></div>
     <p>
       <button onclick="lancer()">▶ Question suivante</button>
       <button class="sec" onclick="reveler()">✔ Montrer la réponse</button>
@@ -37,6 +56,9 @@ ol li{font-size:20px;margin:4px 0}
     <p id="repondu"></p>
   </div>
   <div class="card">
+    <h3>🤝 Réussite de la classe</h3>
+    <div class="jauge"><div id="jaugeClasse"></div></div>
+    <div id="txtClasse">—</div>
     <h3>Joueurs (<span id="nb">0</span>)</h3>
     <div id="joueurs"></div>
     <h3>Classement</h3>
@@ -44,42 +66,140 @@ ol li{font-size:20px;margin:4px 0}
   </div>
 </main>
 <script>
-// ===== Questions de test (à remplacer) =====
-const QUESTIONS = [
-  {q:"2/5 = ?", choix:["2,5","0,4","0,25","25 %"], bonne:1},
-  {q:"25 % de 80 = ?", choix:["20","25","40","8"], bonne:0},
-  {q:"3 × (4 + 2) = ?", choix:["14","18","24","9"], bonne:1}
-];
+// ===== Banques de questions =====
+// q : énoncé (\n = retour à la ligne) · choix : 4 propositions · bonne : indice de la bonne
+// niveau : bandeau affiché quand il change · expl : affiché à la correction · bal : [gauche, droite] dessine une balance
+const BANQUES = {
+  test: {titre:"Test (3 questions)", questions:[
+    {q:"2/5 = ?", choix:["2,5","0,4","0,25","25 %"], bonne:1},
+    {q:"25 % de 80 = ?", choix:["20","25","40","8"], bonne:0},
+    {q:"3 × (4 + 2) = ?", choix:["14","18","24","9"], bonne:1}
+  ]},
+  equations: {titre:"Équations pas à pas (2nde)", questions:[
+    // --- Échauffement : que représente x ?
+    {niveau:"🔥 Échauffement · Que représente x ?", q:"Au cinéma, Léa achète 3 places et un pop-corn à 5 €.\nElle paie 29 € en tout.\nOn appelle x… quoi ?",
+     choix:["Le prix total payé","Le prix d'une place","Le nombre de places","Le prix du pop-corn"], bonne:1,
+     expl:"x, c'est ce qu'on CHERCHE et qu'on ne connaît pas.\nLe total (29 €), le nombre de places (3) et le pop-corn (5 €) sont donnés.\n→ x = le prix d'UNE place."},
+    {niveau:"🔥 Échauffement · Que représente x ?", q:"x = prix d'une place.\nQuelle équation traduit la situation ?",
+     choix:["x + 3 + 5 = 29","3x + 5 = 29","5x + 3 = 29","3x = 29 + 5"], bonne:1,
+     expl:"3 places à x € → 3x\n+ 5 € de pop-corn → 3x + 5\n= 29 € payés → 3x + 5 = 29", bal:["3x + 5","29"]},
+    {niveau:"🔥 Échauffement · Que représente x ?", q:"Dans 3x, que veut dire le 3 collé à x ?",
+     choix:["3 + x","3 × x","x × x × x","30 + x"], bonne:1,
+     expl:"Un nombre collé à x = une MULTIPLICATION.\n3x = 3 × x = x + x + x\n⚠️ 3x n'est PAS x + 3"},
+    // --- Niveau 1
+    {niveau:"🟢 Niveau 1 · Facile · une seule étape", q:"x + 7 = 15\nÉtape 1 : que fais-tu ?",
+     choix:["J'enlève 7 des deux côtés","J'ajoute 7 des deux côtés","Je divise par 7","J'enlève 15 des deux côtés"], bonne:0,
+     expl:"Pour isoler x, on fait l'opération CONTRAIRE de « + 7 » : « − 7 »,\ndes DEUX côtés, pour que la balance reste équilibrée.", bal:["x + 7","15"]},
+    {niveau:"🟢 Niveau 1 · Facile · une seule étape", q:"x + 7 − 7 = 15 − 7\nDonc x = ?",
+     choix:["22","8","7","15"], bonne:1, expl:"x = 8\nVérification : 8 + 7 = 15 ✔", bal:["x","8"]},
+    {niveau:"🟢 Niveau 1 · Facile · une seule étape", q:"4x = 28\nÉtape 1 : que fais-tu ?",
+     choix:["J'enlève 4 des deux côtés","Je divise par 4 des deux côtés","Je multiplie par 4 des deux côtés","J'ajoute 4 des deux côtés"], bonne:1,
+     expl:"4x = 4 × x. Le contraire de « × 4 », c'est « ÷ 4 ».\n⚠️ Enlever 4 est FAUX : 4x n'est pas x + 4 !", bal:["4x","28"]},
+    {niveau:"🟢 Niveau 1 · Facile · une seule étape", q:"4x = 28\nDonc x = ?",
+     choix:["24","7","32","112"], bonne:1, expl:"x = 28 ÷ 4 = 7\nVérification : 4 × 7 = 28 ✔"},
+    {niveau:"🟢 Niveau 1 · Facile · une seule étape", q:"x − 9 = 6\nDonc x = ?",
+     choix:["−3","15","3","54"], bonne:1, expl:"Contraire de « − 9 » : « + 9 » des deux côtés.\nx = 6 + 9 = 15\nVérification : 15 − 9 = 6 ✔", bal:["x − 9","6"]},
+    // --- Niveau 2
+    {niveau:"🟡 Niveau 2 · Moyen · deux étapes\nOn trouve le prix de la place de cinéma !", q:"3x + 5 = 29\nÉtape 1 : par quoi je commence ?",
+     choix:["Je divise seulement 29 par 3","J'enlève 5 des deux côtés","J'enlève 3 des deux côtés","J'ajoute 5 des deux côtés"], bonne:1,
+     expl:"On « déshabille » x :\n1) d'abord ce qui est AJOUTÉ ou ENLEVÉ (+ 5)\n2) ensuite ce qui est MULTIPLIÉ (× 3)", bal:["3x + 5","29"]},
+    {niveau:"🟡 Niveau 2 · Moyen · deux étapes", q:"3x + 5 − 5 = 29 − 5\nOn obtient ?",
+     choix:["3x = 24","3x = 34","x = 24","3x + 5 = 24"], bonne:0, expl:"3x = 24\n(il reste encore le « × 3 » à enlever)", bal:["3x","24"]},
+    {niveau:"🟡 Niveau 2 · Moyen · deux étapes", q:"3x = 24\nÉtape 2 : que fais-tu ?",
+     choix:["J'enlève 3 des deux côtés","Je divise par 3 des deux côtés","Je multiplie par 3 des deux côtés","C'est fini, x = 24"], bonne:1,
+     expl:"Contraire de « × 3 » : « ÷ 3 » des deux côtés."},
+    {niveau:"🟡 Niveau 2 · Moyen · deux étapes", q:"3x = 24\nCombien coûte une place de cinéma ?",
+     choix:["8 €","21 €","72 €","27 €"], bonne:0, expl:"x = 24 ÷ 3 = 8 → une place coûte 8 €.\nVérification : 3 × 8 + 5 = 29 ✔"},
+    {niveau:"🟡 Niveau 2 · Moyen · deux étapes", q:"2x − 4 = 10\nÉtape 1 : par quoi je commence ?",
+     choix:["J'ajoute 4 des deux côtés","J'enlève 4 des deux côtés","Je divise seulement 10 par 2","J'enlève 2 des deux côtés"], bonne:0,
+     expl:"Contraire de « − 4 » : « + 4 » des deux côtés.\n2x − 4 + 4 = 10 + 4 → 2x = 14", bal:["2x − 4","10"]},
+    {niveau:"🟡 Niveau 2 · Moyen · deux étapes", q:"2x = 14\nDonc x = ?",
+     choix:["7","12","28","16"], bonne:0, expl:"x = 14 ÷ 2 = 7\nVérification : 2 × 7 − 4 = 10 ✔"},
+    {niveau:"🟡 Niveau 2 · Moyen · deux étapes", q:"Seul(e) sur ta feuille, toutes les étapes :\n5x + 2 = 37\nx = ?",
+     choix:["7","7,8","35","39"], bonne:0, expl:"5x + 2 = 37\n5x = 37 − 2 = 35\nx = 35 ÷ 5 = 7\nVérification : 5 × 7 + 2 = 37 ✔"},
+    // --- Niveau 3
+    {niveau:"🔴 Niveau 3 · Difficile · des x des deux côtés", q:"5x + 3 = 2x + 15\nÉtape 1 : par quoi je commence ?",
+     choix:["J'enlève 2x des deux côtés","Je divise par 5 des deux côtés","J'enlève 15 des deux côtés","J'additionne 5x et 3"], bonne:0,
+     expl:"On RANGE : tous les x d'un côté, les nombres de l'autre.\nJ'enlève 2x des deux côtés.\n⚠️ 5x + 3 ne fait pas 8x : on n'additionne pas des x et des nombres.", bal:["5x + 3","2x + 15"]},
+    {niveau:"🔴 Niveau 3 · Difficile · des x des deux côtés", q:"5x − 2x + 3 = 2x − 2x + 15\nOn obtient ?",
+     choix:["3x + 3 = 15","7x + 3 = 15","3x = 15","5x + 1 = 15"], bonne:0,
+     expl:"5x − 2x = 3x → 3x + 3 = 15\n🎉 On est revenu à une équation du niveau 2 !", bal:["3x + 3","15"]},
+    {niveau:"🔴 Niveau 3 · Difficile · des x des deux côtés", q:"3x + 3 = 15\nDonc x = ?",
+     choix:["4","6","5","12"], bonne:0,
+     expl:"3x = 15 − 3 = 12 → x = 12 ÷ 3 = 4\nVérification dans l'équation de départ :\n5 × 4 + 3 = 23 et 2 × 4 + 15 = 23 ✔"},
+    {niveau:"🔴 Niveau 3 · Difficile · des x des deux côtés", q:"7x − 4 = 3x + 16\nÉtape 1 : que fais-tu ?",
+     choix:["J'enlève 3x des deux côtés","J'enlève 3 des deux côtés","J'ajoute 3x des deux côtés","Je divise par 7 des deux côtés"], bonne:0,
+     expl:"Je range les x à gauche : − 3x des deux côtés.\n7x − 3x − 4 = 16 → 4x − 4 = 16", bal:["7x − 4","3x + 16"]},
+    {niveau:"🔴 Niveau 3 · Difficile · des x des deux côtés", q:"4x − 4 = 16\nDonc x = ?",
+     choix:["5","3","20","12"], bonne:0,
+     expl:"4x = 16 + 4 = 20 → x = 20 ÷ 4 = 5\nVérification : 7 × 5 − 4 = 31 et 3 × 5 + 16 = 31 ✔"},
+    // --- Boss
+    {niveau:"👑 BOSS FINAL", q:"3(x + 2) = x + 14\nÉtape 1 : par quoi je commence ?",
+     choix:["Je développe : 3x + 6","J'enlève 2 des deux côtés","Je divise seulement 14 par 3","J'additionne 3 et 2"], bonne:0,
+     expl:"Une parenthèse ? On développe d'abord :\n3(x + 2) = 3 × x + 3 × 2 = 3x + 6\n→ 3x + 6 = x + 14 : c'est le niveau 3 !", bal:["3(x + 2)","x + 14"]},
+    {niveau:"👑 BOSS FINAL", q:"3x + 6 = x + 14\nSur ta feuille, toutes les étapes.\nx = ?",
+     choix:["4","8","10","2"], bonne:0,
+     expl:"3x − x + 6 = 14 → 2x + 6 = 14\n2x = 8 → x = 4\nVérification : 3 × (4 + 2) = 18 et 4 + 14 = 18 ✔"},
+    {niveau:"👑 BOSS FINAL · Retour au métier", q:"Un vendeur touche 1 200 € de fixe + 50 € par vente.\nCe mois-ci, il a gagné 1 850 €.\nQue représente x et combien vaut-il ?",
+     choix:["x = nombre de ventes = 13","x = son salaire = 1 850","x = nombre de ventes = 37","x = prix d'une vente = 13"], bonne:0,
+     expl:"x = ce qu'on cherche = le nombre de ventes.\n1 200 + 50x = 1 850\n50x = 650 → x = 13 ventes\nVérification : 1 200 + 50 × 13 = 1 850 ✔", bal:["1200 + 50x","1850"]}
+  ]}
+};
 const COULEURS=["#ef4444","#3b82f6","#eab308","#22c55e"];
+const COUL_NIV={"🔥":"#f97316","🟢":"#16a34a","🟡":"#ca8a04","🔴":"#dc2626","👑":"#7c3aed"};
+
+const params = new URLSearchParams(location.search);
+let cleQuiz = BANQUES[params.get('quiz')] ? params.get('quiz') : 'test';
+let QUESTIONS = [];
+const sel = document.getElementById('choixQuiz');
+sel.innerHTML = Object.entries(BANQUES).map(([k,b])=>`<option value="${k}">${b.titre}</option>`).join('');
+sel.value = cleQuiz;
+
+function melanger(Q){ // mélange les choix pour que la bonne réponse ne soit pas toujours au même endroit
+  const idx=[0,1,2,3].sort(()=>Math.random()-.5);
+  return {...Q, choix:idx.map(i=>Q.choix[i]), bonne:idx.indexOf(Q.bonne)};
+}
+function changerQuiz(k){
+  if (iQ>=0 && !confirm("Changer de quiz remet la partie à zéro. Continuer ?")){ sel.value=cleQuiz; return; }
+  cleQuiz=k; QUESTIONS = BANQUES[k].questions.map(melanger);
+  iQ=-1; reponses={}; ouvert=false; journal.length=0; nbJustes=0; nbRep=0; nivPrec="";
+  Object.values(joueurs).forEach(j=>j.score=0);
+  document.getElementById('titreQ').textContent = BANQUES[k].titre+" — "+QUESTIONS.length+" questions";
+  document.getElementById('niveau').textContent=""; document.getElementById('barres').innerHTML="";
+  document.getElementById('expl').style.display="none"; majClassement(); majClasse();
+}
 
 const code = String(Math.floor(1000+Math.random()*9000));
 const PREFIXE = "ec-quizlive-";
 const joueurs = {};      // id -> {pseudo, score, conn}
-let iQ = -1, reponses = {}, debut = 0, ouvert = false;
+let iQ = -1, reponses = {}, debut = 0, ouvert = false, nivPrec = "", minuteur = null;
+let nbJustes = 0, nbRep = 0;
 const journal = [];      // pour l'export
+changerQuiz(cleQuiz);
 
 const peer = new Peer(PREFIXE+code);
 peer.on('open', () => {
   document.getElementById('code').textContent = code;
   document.getElementById('statut').textContent = "Prêt ✔";
-  const url = new URL('eleve.html', location.href); url.searchParams.set('salle', code);
-  new QRCode(document.getElementById('qr'), {text:url.href, width:140, height:140});
+  const url = new URL('eleve.html', location.href); url.search=''; url.searchParams.set('salle', code);
+  new QRCode(document.getElementById('qr'), {text:url.href, width:130, height:130});
 });
 peer.on('error', e => document.getElementById('statut').textContent = "Erreur : "+e.type);
 
 peer.on('connection', conn => {
   conn.on('data', msg => {
     if (msg.type==='rejoindre') {
-      joueurs[conn.peer] = {pseudo: msg.pseudo.slice(0,15), score:0, conn};
+      joueurs[conn.peer] = {pseudo: String(msg.pseudo).slice(0,15), score:0, conn};
       majJoueurs();
       if (ouvert) envoyerQuestion(conn);
     }
-    if (msg.type==='reponse' && ouvert && !(conn.peer in reponses)) {
-      const t = (Date.now()-debut)/1000;
+    if (msg.type==='reponse' && ouvert && joueurs[conn.peer] && !(conn.peer in reponses) && Date.now()>=debut-500) {
+      const t = Math.max(0,(Date.now()-debut)/1000);
       reponses[conn.peer] = msg.choix;
       const ok = msg.choix===QUESTIONS[iQ].bonne;
       const pts = ok ? Math.max(500, Math.round(1000 - t*25)) : 0;
       joueurs[conn.peer].score += pts;
+      nbRep++; if (ok) nbJustes++;
       journal.push([joueurs[conn.peer].pseudo, iQ+1, QUESTIONS[iQ].choix[msg.choix], ok?1:0, t.toFixed(1)]);
       conn.send({type:'recu'});
       majBarres(); majClassement();
@@ -90,19 +210,57 @@ peer.on('connection', conn => {
 
 function envoyerQuestion(conn){
   const Q = QUESTIONS[iQ];
-  conn.send({type:'question', n:iQ+1, q:Q.q, choix:Q.choix});
+  conn.send({type:'question', n:iQ+1, q:Q.q, choix:Q.choix, attente:Math.max(0,Math.round((debut-Date.now())/1000))});
 }
 function lancer(){
-  if (iQ+1 >= QUESTIONS.length){ document.getElementById('titreQ').textContent="Fin du quiz 🎉"; ouvert=false; diffuser({type:'fin'}); return; }
-  iQ++; reponses={}; debut=Date.now(); ouvert=true;
-  document.getElementById('titreQ').textContent = `Q${iQ+1}. ${QUESTIONS[iQ].q}`;
+  if (iQ+1 >= QUESTIONS.length){
+    document.getElementById('titreQ').textContent="Fin du quiz 🎉"; ouvert=false; diffuser({type:'fin'});
+    bandeau("🏆 Bravo à toute la classe !", "Réussite collective : "+pct()+" %"); return;
+  }
+  iQ++; reponses={}; ouvert=true;
+  const Q = QUESTIONS[iQ];
+  const att = Math.max(0, +document.getElementById('attente').value || 0);
+  debut = Date.now() + att*1000;
+  const niv = Q.niveau||"";
+  document.getElementById('niveau').textContent = niv.split("\n")[0];
+  document.getElementById('niveau').style.background = COUL_NIV[[...niv][0]] || "transparent";
+  if (niv && niv!==nivPrec) bandeau(niv.split("\n")[0], (niv.split("\n")[1]||"")+"\n(clic pour fermer)");
+  nivPrec = niv;
+  document.getElementById('titreQ').textContent = `Q${iQ+1}/${QUESTIONS.length}. ${Q.q}`;
+  document.getElementById('expl').style.display="none";
   Object.values(joueurs).forEach(j => envoyerQuestion(j.conn));
   majBarres();
+  clearInterval(minuteur);
+  const ch = document.getElementById('chrono');
+  const tic = () => { const r = Math.ceil((debut-Date.now())/1000);
+    ch.textContent = r>0 ? `✏️ Écrivez votre réponse sur la feuille… ${r} s` : "📱 À vous de voter !";
+    if (r<=0) clearInterval(minuteur); };
+  tic(); minuteur = setInterval(tic, 250);
 }
 function reveler(){
-  if (iQ<0) return; ouvert=false;
-  Object.entries(joueurs).forEach(([id,j]) => j.conn.send({type:'correction', bonne:QUESTIONS[iQ].bonne, juste: reponses[id]===QUESTIONS[iQ].bonne, score:j.score}));
-  majBarres(true);
+  if (iQ<0) return; ouvert=false; clearInterval(minuteur);
+  document.getElementById('chrono').textContent="";
+  const Q = QUESTIONS[iQ];
+  Object.entries(joueurs).forEach(([id,j]) => j.conn.send({type:'correction', bonne:Q.bonne, bonneTexte:Q.choix[Q.bonne], juste: reponses[id]===Q.bonne, score:j.score}));
+  majBarres(true); majClasse();
+  const e = document.getElementById('expl');
+  if (Q.expl || Q.bal){ e.innerHTML = esc(Q.expl||"") + (Q.bal?balance(Q.bal[0],Q.bal[1]):""); e.style.display="block"; }
+}
+function balance(g,d){
+  return `<svg id="balance" width="520" height="190" viewBox="0 0 520 190">
+  <polygon points="260,60 240,175 280,175" fill="#64748b"/><rect x="200" y="172" width="120" height="10" rx="4" fill="#64748b"/>
+  <line x1="60" y1="60" x2="460" y2="60" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+  <line x1="80" y1="60" x2="80" y2="95" stroke="#cbd5e1" stroke-width="3"/><line x1="440" y1="60" x2="440" y2="95" stroke="#cbd5e1" stroke-width="3"/>
+  <rect x="10" y="95" width="150" height="50" rx="10" fill="#3b82f6"/><rect x="360" y="95" width="150" height="50" rx="10" fill="#ef4444"/>
+  <text x="85" y="128" font-size="22" font-weight="800" fill="#fff" text-anchor="middle">${esc(g)}</text>
+  <text x="435" y="128" font-size="22" font-weight="800" fill="#fff" text-anchor="middle">${esc(d)}</text>
+  <text x="260" y="40" font-size="20" fill="#94a3b8" text-anchor="middle">Ce que je fais d'un côté, je le fais de l'autre</text></svg>`;
+}
+function bandeau(t,s){ const b=document.getElementById('bandeau'); b.innerHTML=esc(t)+(s?`<small>${esc(s).replace(/\n/g,'<br>')}</small>`:""); b.style.display="flex"; }
+function pct(){ return nbRep ? Math.round(100*nbJustes/nbRep) : 0; }
+function majClasse(){
+  document.getElementById('jaugeClasse').style.width = pct()+"%";
+  document.getElementById('txtClasse').textContent = nbRep ? `${pct()} % de bonnes réponses (${nbJustes}/${nbRep}) — objectif : 70 % tous ensemble` : "—";
 }
 function diffuser(m){ Object.values(joueurs).forEach(j=>j.conn.send(m)); }
 function majJoueurs(){
@@ -111,11 +269,12 @@ function majJoueurs(){
   majClassement();
 }
 function majBarres(montrer){
+  if (iQ<0) return;
   const Q = QUESTIONS[iQ]; const cpt=[0,0,0,0];
   Object.values(reponses).forEach(c=>cpt[c]++);
   const max = Math.max(1,...cpt);
   document.getElementById('barres').innerHTML = Q.choix.map((c,k)=>
-    `<div class="bar" style="background:${COULEURS[k]};width:${20+80*cpt[k]/max}%;opacity:${montrer&&k!==Q.bonne?.35:1}">${c} — ${cpt[k]}${montrer&&k===Q.bonne?' ✔':''}</div>`).join('');
+    `<div class="bar" style="background:${COULEURS[k]};width:${20+80*cpt[k]/max}%;opacity:${montrer&&k!==Q.bonne?.35:1}">${esc(c)} — ${cpt[k]}${montrer&&k===Q.bonne?' ✔':''}</div>`).join('');
   document.getElementById('repondu').textContent = `${Object.keys(reponses).length} / ${Object.keys(joueurs).length} ont répondu`;
 }
 function majClassement(){
@@ -126,7 +285,7 @@ function majClassement(){
 function exporterCSV(){
   const lignes = [["pseudo","question","reponse","juste","temps_s"], ...journal].map(l=>l.join(';')).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(["﻿"+lignes],{type:'text/csv'}));
-  a.download=`quiz_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  a.download=`quiz_${cleQuiz}_${new Date().toISOString().slice(0,10)}.csv`; a.click();
 }
-function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 </script></body></html>

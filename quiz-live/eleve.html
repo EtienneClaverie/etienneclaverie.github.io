@@ -10,7 +10,8 @@ button{font-size:22px;padding:14px;border:0;border-radius:10px;color:#fff;font-w
 #rejoindreBtn{background:#22c55e}
 .grille{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grille button{min-height:110px}
-h2{text-align:center;margin:0}
+h2{text-align:center;margin:0;white-space:pre-line;line-height:1.35}
+#attente{text-align:center;font-size:22px;color:#facc15}
 .msg{text-align:center;font-size:24px}
 .cache{display:none}
 </style></head><body>
@@ -23,6 +24,7 @@ h2{text-align:center;margin:0}
 </div>
 <div class="ecran cache" id="eJeu">
   <h2 id="question">Attends la question…</h2>
+  <p id="attente"></p>
   <div class="grille" id="choix"></div>
   <p class="msg" id="retour"></p>
 </div>
@@ -31,7 +33,7 @@ const COULEURS=["#ef4444","#3b82f6","#eab308","#22c55e"];
 const PREFIXE="ec-quizlive-";
 const p = new URLSearchParams(location.search);
 if (p.get('salle')) document.getElementById('salle').value = p.get('salle');
-let conn;
+let conn, minuteur;
 
 function rejoindre(){
   const salle=document.getElementById('salle').value.trim();
@@ -57,15 +59,24 @@ function recevoir(m){
     document.getElementById('question').textContent=`Q${m.n}. ${m.q}`;
     retour("");
     zone.innerHTML="";
-    m.choix.forEach((c,k)=>{
-      const b=document.createElement('button');
-      b.textContent=c; b.style.background=COULEURS[k];
-      b.onclick=()=>{ conn.send({type:'reponse',choix:k}); zone.querySelectorAll('button').forEach(x=>x.disabled=true); b.style.outline="4px solid #fff"; };
-      zone.appendChild(b);
-    });
+    clearInterval(minuteur);
+    const afficher=()=>{
+      document.getElementById('attente').textContent="";
+      m.choix.forEach((c,k)=>{
+        const b=document.createElement('button');
+        b.textContent=c; b.style.background=COULEURS[k];
+        b.onclick=()=>{ conn.send({type:'reponse',choix:k}); zone.querySelectorAll('button').forEach(x=>x.disabled=true); b.style.outline="4px solid #fff"; };
+        zone.appendChild(b);
+      });
+    };
+    const fin=Date.now()+(m.attente||0)*1000;
+    const tic=()=>{ const r=Math.ceil((fin-Date.now())/1000);
+      if(r>0) document.getElementById('attente').textContent=`✏️ Écris d'abord ta réponse sur ta feuille… ${r} s`;
+      else { clearInterval(minuteur); afficher(); } };
+    if((m.attente||0)>0){ tic(); minuteur=setInterval(tic,250); } else afficher();
   }
   if(m.type==='recu') retour("Réponse envoyée ✔");
-  if(m.type==='correction'){ zone.innerHTML=""; retour((m.juste?"✅ Juste !":"❌ Pas cette fois")+` — score : ${m.score}`); }
+  if(m.type==='correction'){ clearInterval(minuteur); document.getElementById('attente').textContent=""; zone.innerHTML=""; retour((m.juste?"✅ Juste !":"❌ Pas cette fois"+(m.bonneTexte?` — la bonne réponse : ${m.bonneTexte}`:""))+` — score : ${m.score}`); }
   if(m.type==='fin'){ document.getElementById('question').textContent="Fin du quiz 🎉"; zone.innerHTML=""; }
 }
 function info(t){document.getElementById('info').textContent=t;}
