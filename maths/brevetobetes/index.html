@@ -1,0 +1,1030 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<!-- PROF-RESET v1 : bouton ⟲ en bas à gauche, code prof. Les apps peuvent déclarer window.PROF_RESET=[{label:'…',run:function(){…}}] pour des resets par activité. -->
+<script>
+(function(){
+  var PWD='prof68',KEYS={},BLOCK=false;
+  try{
+    var P=Storage.prototype,g=P.getItem,s=P.setItem;
+    var tag=function(st,k){KEYS[(st===window.sessionStorage?'s':'l')+'\u0001'+k]=1};
+    P.getItem=function(k){tag(this,k);return g.apply(this,arguments)};
+    P.setItem=function(k){tag(this,k);if(BLOCK)return;return s.apply(this,arguments)};
+  }catch(e){}
+  if(!window.PROF_RESET)window.PROF_RESET=[];
+  function wipeAll(){BLOCK=true;
+    Object.keys(KEYS).forEach(function(x){var p=x.split('\u0001');try{(p[0]==='s'?sessionStorage:localStorage).removeItem(p[1])}catch(e){}});
+    location.reload()}
+  function ui(){
+    if(document.getElementById('profResetBtn'))return;
+    var css=document.createElement('style');
+    css.textContent='#profResetBtn{position:fixed;left:8px;bottom:8px;z-index:2147483646;width:34px;height:34px;border-radius:50%;border:1px solid #0003;background:#ffffffcc;color:#1d2433;font:700 18px system-ui;cursor:pointer;opacity:.45;padding:0;line-height:32px}#profResetBtn:hover{opacity:1}'+
+      '#profResetBox{position:fixed;inset:0;z-index:2147483647;background:#0008;display:flex;align-items:center;justify-content:center;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}'+
+      '#profResetBox .pr{background:#fff;color:#1d2433;border-radius:16px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 10px 40px #0005}'+
+      '#profResetBox h3{margin:0 0 10px;font-size:19px}#profResetBox input{font:inherit;padding:8px 10px;border:2px solid #d0d5dd;border-radius:10px;width:100%;box-sizing:border-box}'+
+      '#profResetBox button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;margin:6px 6px 0 0}'+
+      '#profResetBox .go{background:#1d2433;color:#fff}#profResetBox .no{background:#eef0f4;color:#1d2433}#profResetBox .opt{display:block;width:100%;text-align:left;background:#fff7e0;border:2px solid #e3b341;color:#5a3d00}'+
+      '#profResetBox .all{display:block;width:100%;text-align:left;background:#fee2e2;border:2px solid #dc2626;color:#7f1d1d}#profResetBox .err{color:#dc2626;font-weight:600;min-height:1.3em;margin-top:6px}';
+    document.head.appendChild(css);
+    var b=document.createElement('button');b.id='profResetBtn';b.type='button';b.title='Réinitialiser (prof)';b.textContent='⟲';
+    b.onclick=open;document.body.appendChild(b);
+  }
+  function open(){
+    var box=document.createElement('div');box.id='profResetBox';
+    box.innerHTML='<div class="pr"><h3>⟲ Réinitialiser (prof)</h3><input type="password" id="prPwd" placeholder="Code prof" autocomplete="off"><div class="err" id="prErr"></div><button class="go" id="prOk">Valider</button><button class="no" id="prNo">Annuler</button></div>';
+    document.body.appendChild(box);
+    var close=function(){box.remove()};
+    box.onclick=function(e){if(e.target===box)close()};
+    var pw=box.querySelector('#prPwd');pw.focus();
+    box.querySelector('#prNo').onclick=close;
+    var ok=function(){
+      if(pw.value.trim().toLowerCase()!==PWD){box.querySelector('#prErr').textContent='Code incorrect.';pw.value='';pw.focus();return}
+      var L=window.PROF_RESET||[],pr=box.querySelector('.pr');
+      pr.innerHTML='<h3>Que veux-tu remettre à zéro ?</h3>'+L.map(function(o,i){return '<button class="opt" data-i="'+i+'">🔄 '+o.label+'</button>'}).join('')+
+        '<button class="all" id="prAll">🧹 Tout remettre à zéro dans cette app'+(L.length?'':' (réponses, scores, chrono, prénom)')+'</button><button class="no" id="prNo2">Annuler</button>';
+      pr.querySelectorAll('.opt').forEach(function(x){x.onclick=function(){close();try{L[+x.dataset.i].run()}catch(e){wipeAll()}}});
+      pr.querySelector('#prAll').onclick=wipeAll;pr.querySelector('#prNo2').onclick=close;
+    };
+    box.querySelector('#prOk').onclick=ok;pw.onkeydown=function(e){if(e.key==='Enter')ok();if(e.key==='Escape')close()};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
+})();
+</script>
+<!-- /PROF-RESET -->
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brevetobêtes – Les automatismes du brevet</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14213d; color: #f5f5f5; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 22px; margin: 10px 0 2px; color: #ffd23f; letter-spacing: 2px; text-shadow: 2px 2px #c1121f; text-align: center; }
+  .sous { margin: 0 0 6px; font-size: 13px; color: #c9d6ff; text-align: center; }
+  #wrap { width: min(960px, 98vw); }
+  #scene { position: relative; }
+  canvas#monde { width: 100%; image-rendering: pixelated; border: 4px solid #000; border-radius: 6px; display: block; background: #3d7ee0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; font-size: 14px; }
+  button, select { font-family: inherit; font-size: 15px; padding: 6px 12px; border: 3px solid #000; border-radius: 4px; background: #ffd23f; color: #000; cursor: pointer; font-weight: bold; }
+  button.sec { background: #8ecae6; }
+  button.red { background: #f28482; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  .panel { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-top: 8px; }
+  .box { background: #1f2f57; border: 3px solid #000; border-radius: 6px; padding: 8px 12px; min-height: 90px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; color: #ffd23f; }
+  #journal div, #pieges div { font-size: 15px; line-height: 1.55; }
+  .aide { font-size: 13px; color: #c9d6ff; line-height: 1.5; }
+  .total { font-size: 18px; color: #7bf1a8; font-weight: bold; }
+  #dex { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .slot { background: #14213d; border: 2px solid #000; border-radius: 4px; text-align: center; font-size: 11px; padding: 3px 2px; }
+  .slot canvas { width: 100%; image-rendering: pixelated; display: block; }
+  .slot.ok { background: #2d4a7a; }
+  /* ---- Combat ---- */
+  #combat { position: absolute; inset: 0; display: none; background: rgba(10, 14, 30, .93); border: 4px solid #000; border-radius: 6px; padding: 14px; overflow-y: auto; }
+  #combat.on { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+  #arene { width: 100%; image-rendering: pixelated; border: 3px solid #000; border-radius: 6px; background: linear-gradient(#9bd4ff 0 55%, #6ab04c 55%); }
+  #nomBete { font-size: 20px; color: #ffd23f; margin: 0 0 2px; }
+  .rarete { font-size: 13px; margin: 0 0 10px; color: #c9d6ff; }
+  #defi { background: #f5f5f5; color: #111; border: 3px solid #000; border-radius: 6px; padding: 12px 14px; font-size: 26px; font-weight: bold; text-align: center; }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 4px; font-size: 24px; line-height: 1.15; }
+  .fr > span:first-child { border-bottom: 3px solid currentColor; padding: 0 4px; }
+  .trou { display: inline-block; min-width: 46px; border-bottom: 3px dashed #c1121f; color: #c1121f; }
+  #choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  #choix button { font-size: 20px; padding: 10px; background: #8ecae6; }
+  #saisie { display: none; gap: 8px; margin-top: 10px; }
+  #saisie input { flex: 1; font-family: inherit; font-size: 22px; padding: 6px 10px; border: 3px solid #000; border-radius: 4px; min-width: 0; }
+  #retour { min-height: 48px; margin-top: 10px; font-size: 15px; line-height: 1.45; }
+  .bon { color: #7bf1a8; } .mauvais { color: #ffb4a2; } .indice { color: #ffd23f; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #pad { display: none; justify-content: center; margin: 8px 0; user-select: none; -webkit-user-select: none; }
+  #pad .g { display: grid; grid-template-columns: repeat(3, 70px); grid-template-rows: repeat(2, 58px); gap: 6px; }
+  #pad button { font-size: 24px; padding: 0; }
+  canvas#monde, button, select, #pad { touch-action: manipulation; }
+  canvas#monde { touch-action: none; cursor: pointer; }
+  .clavier { display: inline; } .tactile { display: none; }
+  @media (max-width: 760px) {
+    .panel { grid-template-columns: 1fr; }
+    #combat.on { grid-template-columns: minmax(0, 1fr); position: fixed; inset: 0; z-index: 10; border-radius: 0; overflow-x: hidden; }
+    #combat > div { min-width: 0; }
+    #saisie button { flex: none; }
+    #arene { max-width: 200px; margin: 0 auto; display: block; }
+    #dex { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 760px) {
+    h1 { font-size: 16px; letter-spacing: 1px; }
+    .bar { font-size: 13px; }
+    .bar button, .bar select { font-size: 14px; padding: 8px 8px; }
+    #defi { font-size: 22px; }
+    #choix button { font-size: 20px; padding: 14px 6px; }
+    #saisie input { font-size: 24px; }
+  }
+  @media (pointer: coarse) { #pad { display: flex; } .clavier { display: none; } .tactile { display: inline; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>BREVETOBÊTES – ATTRAPE LES AUTOMATISMES DU BREVET !</h1>
+  <p class="sous">Promène-toi dans les hautes herbes. Chaque espèce cache un automatisme du brevet : calcul mental, priorités, fractions, %, conversions, relatifs, statistiques, probabilités, proportionnalité, géométrie, équations… Attrape les 12 ! <b>Sans calculatrice</b>, comme à la partie 1 du DNB.</p>
+  <div class="bar">
+    <label>Niveau :
+      <select id="niveau">
+        <option value="0">Découverte</option>
+        <option value="1" selected>Normal</option>
+        <option value="2">Expert</option>
+      </select>
+    </label>
+    <label>Réponses :
+      <select id="mode">
+        <option value="mixte" selected>Mixte (QCM + à taper)</option>
+        <option value="qcm">Toujours au choix</option>
+        <option value="saisie">Toujours à taper</option>
+      </select>
+    </label>
+    <button class="sec" id="btnCarte">🗺️ Nouvelle carte</button>
+    <button class="sec" id="btnSon">🔊 Son</button>
+    <button class="red" id="btnNouvellePartie">🗑 Nouvelle partie</button>
+  </div>
+
+  <div id="scene">
+    <canvas id="monde" width="960" height="540"></canvas>
+    <div id="combat">
+      <div>
+        <canvas id="arene" width="256" height="256"></canvas>
+      </div>
+      <div>
+        <p id="nomBete"></p>
+        <p class="rarete" id="rarete"></p>
+        <div id="defi"></div>
+        <div id="choix"></div>
+        <div id="saisie"><input id="champ" inputmode="decimal" autocomplete="off" placeholder="Ta réponse"><button id="btnLancer">🫧 Lancer</button></div>
+        <div id="retour"></div>
+        <div class="actions">
+          <button class="sec" id="btnIndice">💡 Coup de pouce (−1 pt)</button>
+          <button class="red" id="btnFuir">🏃 Fuir</button>
+          <button id="btnSuite" style="display:none">Continuer ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pad"><div class="g">
+    <span></span><button data-d="haut">▲</button><span></span>
+    <button data-d="gauche">◀</button><button data-d="bas">▼</button><button data-d="droite">▶</button>
+  </div></div>
+
+  <p class="aide"><span class="clavier">← ↑ → ↓ ou Z Q S D : se déplacer (ou clic maintenu sur la carte) · Au choix : touches 1 à 4 · À taper : Entrée pour lancer la Brevetobulle · Échap : fuir</span><span class="tactile">Garde le doigt sur la carte du côté où tu veux aller, ou utilise les flèches. Ta collection est sauvegardée sur ce téléphone.</span></p>
+
+  <div class="panel">
+    <div class="box">
+      <h2>📘 Brevetodex <span id="dexCompte">0/12</span></h2>
+      <div id="dex"></div>
+    </div>
+    <div class="box">
+      <h2>📝 Mes captures → à recopier sur ta fiche</h2>
+      <div id="journal"><div class="aide">Aucune capture pour l'instant.</div></div>
+      <div class="total" id="total">Total : 0 point</div>
+    </div>
+  </div>
+  <div class="box" style="margin-top:10px">
+    <h2>⚠️ Mes pièges → à discuter avec la classe</h2>
+    <div id="pieges"><div class="aide">Quand tu tombes dans un piège classique, il s'affiche ici.</div></div>
+  </div>
+  <p class="aide">Points : Brevetobête commune 2 pts · rare 4 pts · légendaire 8 pts. −1 pt avec le coup de pouce, −1 pt si tu réussis au 2<sup>e</sup> essai. Après 2 erreurs, la Brevetobête s'enfuit et le jeu te montre la correction. La légendaire n'apparaît qu'à partir de 6 espèces attrapées.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ================= Utilitaires =================
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const proche = (x, y) => Math.abs(x - y) < 1e-6;
+  function fmt(x) {
+    const r = Math.round(x * 10000) / 10000;
+    return String(r).replace(".", ",").replace("-", "−");
+  }
+  const frac = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+  const fracTxt = (a, b) => `${a}/${b}`;
+  const trou = `<span class="trou">…</span>`;
+
+  // ================= Son =================
+  let son = true, actx = null;
+  function bip(freq, dur, type) {
+    if (!son) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "square"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.07, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) { /* pas de son */ }
+  }
+  const melodie = notes => notes.forEach((n, i) => setTimeout(() => bip(n, 0.12), i * 110));
+  $("btnSon").onclick = () => { son = !son; $("btnSon").textContent = son ? "🔊 Son" : "🔇 Son"; };
+
+  // ================= Les Brevetobêtes : une espèce = un domaine d'automatismes du DNB =================
+  const BETES = [
+    { nom: "Calculix", rare: 0, c1: "#f4d35e", c2: "#ee964b", forme: "blob", emb: "×", dom: "calc", co: "Calcul", domN: "Calcul mental" },
+    { nom: "Prioritaupe", rare: 0, c1: "#cdb4db", c2: "#7b2cbf", forme: "quadru", emb: "( )", dom: "prio", co: "Priorités", domN: "Priorités de calcul" },
+    { nom: "Fractopus", rare: 0, c1: "#ffc8dd", c2: "#ff5d8f", forme: "insecte", emb: "½", dom: "frac", co: "Fractions", domN: "Fractions" },
+    { nom: "Pourcentigre", rare: 0, c1: "#ffd6a5", c2: "#e85d04", forme: "quadru", emb: "%", dom: "pct", co: "%", domN: "Pourcentages" },
+    { nom: "Convertruche", rare: 0, c1: "#e9edc9", c2: "#6a994e", forme: "oiseau", emb: "km", dom: "conv", co: "Conversions", domN: "Conversions" },
+    { nom: "Relatifouine", rare: 0, c1: "#a0c4ff", c2: "#3a86ff", forme: "serpent", emb: "±", dom: "rel", co: "Relatifs", domN: "Nombres relatifs" },
+    { nom: "Statimouette", rare: 1, c1: "#f1f3f5", c2: "#4ea8de", forme: "oiseau", emb: "x̄", dom: "stat", co: "Stats", domN: "Moyenne, médiane, étendue" },
+    { nom: "Probabibou", rare: 1, c1: "#b5e48c", c2: "#168aad", forme: "blob", emb: "P", dom: "proba", co: "Probas", domN: "Probabilités" },
+    { nom: "Proportiolynx", rare: 1, c1: "#d4a373", c2: "#7f5539", forme: "quadru", emb: "∝", dom: "prop", co: "Proportions", domN: "Proportionnalité, vitesse, échelle" },
+    { nom: "Airaignée", rare: 1, c1: "#90be6d", c2: "#2d6a4f", forme: "insecte", emb: "m²", dom: "geo", co: "Géométrie", domN: "Aires, périmètres, volumes" },
+    { nom: "Équatortue", rare: 1, c1: "#99d98c", c2: "#1a759f", forme: "etoile", emb: "x", dom: "alg", co: "Équations", domN: "Équations et expressions" },
+    { nom: "Pythagodon", rare: 2, c1: "#ff595e", c2: "#6a040f", forme: "dino", emb: "²", dom: "leg", co: "Légende", domN: "Carrés, Pythagore, fonctions, algorithmes" }
+  ];
+  const RARETE = ["commune", "rare", "LÉGENDAIRE"];
+  const POINTS = [2, 4, 8];
+
+  // ================= Générateur de défis : automatismes du DNB =================
+  let NEGOK = false;
+  const neg = x => x < 0 ? `(${fmt(x).replace("-", "−")})` : fmt(x);   // nombre entre parenthèses s'il est négatif
+  const aff = x => fmt(x).replace("-", "−");
+  // distracteurs (négatifs autorisés)
+  function dis(rep, cands) {
+    const out = [], vus = [rep];
+    for (const c of cands.concat([rep + 1, rep - 1, rep * 2, rep + 10, rep * 10, -rep])) {
+      if (!isFinite(c)) continue;
+      if (c < 0 && rep >= 0 && !NEGOK) continue;
+      if ((fmt(Math.abs(c)).split(",")[1] || "").length > 3) continue;
+      if (vus.some(v => proche(v, c))) continue;
+      vus.push(c); out.push(c);
+      if (out.length === 3) break;
+    }
+    return out;
+  }
+  // fabrique un défi « standard » : piege = table valeur fausse → message
+  function D(texte, rep, unite, trace, indice, correction, pieges) {
+    pieges = pieges || [];
+    return {
+      texte, rep, unite: unite || "", trace, indice, correction,
+      qcm: dis(rep, pieges.map(p => p[0])),
+      piege(v) { const p = pieges.find(q => proche(q[0], v)); return p ? p[1] : null; }
+    };
+  }
+
+  const GEN = {
+    // ---- calcul mental
+    calc(n) {
+      const t = rnd(0, 4);
+      if (t === 0) { const a = 2 * rnd(6, n ? 99 : 30); return D(`La moitié de ${a} = ${trou}`, a / 2, "", `moitié de ${a} = ${a / 2}`, `La moitié, c'est diviser par 2. Coupe ${a} en ${a - a % 10} et ${a % 10}.`, `${a} ÷ 2 = ${a / 2}.`, [[a * 2, "Ça, c'est le double. La moitié, c'est ÷ 2."], [a - 2, "La moitié ne veut pas dire « moins 2 » mais « divisé par 2 »."]]); }
+      if (t === 1) { const a = rnd(11, n ? 49 : 25), b = pick(n ? [4, 5, 9, 11, 25] : [2, 3, 4, 5, 10]); return D(`${a} × ${b} = ${trou}`, a * b, "", `${a} × ${b} = ${a * b}`, `Décompose : ${a} × ${b} = ${a - a % 10} × ${b} + ${a % 10} × ${b}.`, `${a - a % 10} × ${b} = ${(a - a % 10) * b} et ${a % 10} × ${b} = ${(a % 10) * b}, total ${a * b}.`, [[a + b, "Tu as additionné. Le signe × veut dire multiplier."], [a * b + b, "Une fois de trop : vérifie ta décomposition."]]); }
+      if (t === 2) { const a = rnd(2, 9) * (n === 2 ? 0.1 : 1), b = pick([10, 100, 1000]); const r = Math.round(a * b * 1000) / 1000; const c = rnd(12, 99) / 10; const r2 = Math.round(c * b * 1000) / 1000; return D(`${fmt(c)} × ${b} = ${trou}`, r2, "", `${fmt(c)} × ${b} = ${fmt(r2)}`, `× ${b} : la virgule se décale de ${String(b).length - 1} rang(s) vers la droite.`, `${fmt(c)} × ${b} = ${fmt(r2)}.`, [[c * b / 10, "Un rang de moins : × " + b + " = " + (String(b).length - 1) + " rangs."], [c / b, "Tu as divisé. × " + b + " rend le nombre plus grand."]]); }
+      if (t === 3) { const b = pick([10, 100]), c = rnd(12, 990); return D(`${c} ÷ ${b} = ${trou}`, c / b, "", `${c} ÷ ${b} = ${fmt(c / b)}`, `÷ ${b} : la virgule se décale de ${b === 10 ? 1 : 2} rang(s) vers la gauche.`, `${c} ÷ ${b} = ${fmt(c / b)}.`, [[c * b, "Tu as multiplié. ÷ " + b + " rend le nombre plus petit."], [c / (b * 10), "Un rang de trop."]]); }
+      const a = rnd(25, 89), b = rnd(18, 59); return D(`${a} + ${b} = ${trou}`, a + b, "", `${a} + ${b} = ${a + b}`, `Ajoute d'abord les dizaines : ${a} + ${b - b % 10} = ${a + b - b % 10}, puis + ${b % 10}.`, `${a} + ${b} = ${a + b}.`, [[a + b - 10, "Tu as oublié la retenue : vérifie les dizaines."], [a + b + 10, "Une dizaine en trop."]]);
+    },
+    // ---- priorités
+    prio(n) {
+      const t = rnd(0, n ? 2 : 1), a = rnd(2, 9), b = rnd(2, 6), c = rnd(2, 6);
+      if (t === 0) return D(`${a} + ${b} × ${c} = ${trou}`, a + b * c, "", `${a} + ${b} × ${c} = ${a} + ${b * c} = ${a + b * c}`, "La multiplication passe AVANT l'addition.", `${b} × ${c} = ${b * c}, puis ${a} + ${b * c} = ${a + b * c}.`, [[(a + b) * c, `Piège ! On ne calcule pas ${a} + ${b} d'abord : × est prioritaire.`]]);
+      if (t === 1) return D(`(${a} + ${b}) × ${c} = ${trou}`, (a + b) * c, "", `(${a} + ${b}) × ${c} = ${a + b} × ${c} = ${(a + b) * c}`, "Les parenthèses se calculent en premier.", `${a} + ${b} = ${a + b}, puis × ${c} = ${(a + b) * c}.`, [[a + b * c, "Les parenthèses passent avant tout : calcule d'abord " + a + " + " + b + "."]]);
+      const d = rnd(2, 4); return D(`${a * d + 10} − ${a * d} ÷ ${d} × 2 = ${trou}`, a * d + 10 - a * 2, "", `${a * d + 10} − ${a * d} ÷ ${d} × 2 = ${a * d + 10} − ${a * 2} = ${a * d + 10 - a * 2}`, "÷ et × d'abord, de gauche à droite ; la soustraction à la fin.", `${a * d} ÷ ${d} = ${a}, × 2 = ${2 * a}, puis ${a * d + 10} − ${2 * a} = ${a * d + 10 - 2 * a}.`, [[(10) / d * 2, "Tu as commencé par la soustraction : ÷ et × sont prioritaires."]]);
+    },
+    // ---- fractions
+    frac(n) {
+      const t = rnd(0, n ? 3 : 2);
+      if (t === 0) { const b = pick([2, 4, 5, 10, 20, 25]), a = rnd(1, b - 1), d = a / b; return D(`${frac(a, b)} = ${trou} <span style="font-size:15px">(nombre décimal)</span>`, d, "", `${a}/${b} = ${fmt(d)}`, `La barre de fraction veut dire « divisé par » : ${a} ÷ ${b}.`, `${a} ÷ ${b} = ${fmt(d)}.`, [[parseFloat(`${a}.${b}`), `${a}/${b} n'est pas ${a},${b} : c'est ${a} ÷ ${b}.`], [b / a, "Mauvais sens : le haut divisé par le bas."]]); }
+      if (t === 1) { const b = pick([3, 4, 5, 6, 10]), a = rnd(1, b - 1), q = b * rnd(2, 12); return D(`${frac(a, b)} de ${q} = ${trou}`, q / b * a, "", `${a}/${b} de ${q} = ${q} ÷ ${b} × ${a} = ${q / b * a}`, `Prendre ${a}/${b} de ${q} : je divise ${q} par ${b}, puis je multiplie par ${a}.`, `${q} ÷ ${b} = ${q / b}, × ${a} = ${q / b * a}.`, [[q / b, `Tu as fait le ÷ ${b}, il reste à multiplier par ${a}.`], [q * a, `Il faut aussi diviser par ${b}.`]]); }
+      if (t === 2) { const k = rnd(2, 6), a = rnd(1, 4), b = a + rnd(1, 5); const g = (x, y) => y ? g(y, x % y) : x, p = g(a, b), A = a / p, B = b / p; return D(`${frac(a * k, b * k)} = ${frac(trou, B)} (fraction simplifiée)`, A, "", `${a * k}/${b * k} = ${A}/${B}`, `Divise le haut et le bas par le même nombre : ici par ${a * k / A}.`, `${a * k} ÷ ${a * k / A} = ${A} et ${b * k} ÷ ${a * k / A} = ${B} : ${A}/${B}.`, [[a * k - (b * k - B), "Simplifier, ce n'est pas soustraire : on DIVISE en haut et en bas."]]); }
+      const b = pick([2, 3, 4, 5]), a = rnd(1, b * 2), c = rnd(1, b * 2); return D(`${frac(a, b)} + ${frac(c, b)} = ${frac(trou, b)}`, a + c, "", `${a}/${b} + ${c}/${b} = ${a + c}/${b}`, "Même dénominateur : on additionne seulement les numérateurs.", `${a} + ${c} = ${a + c}, on garde ${b} en bas.`, [[a * c, "On additionne les numérateurs, pas on les multiplie."]]);
+    },
+    // ---- pourcentages
+    pct(n) {
+      const t = rnd(0, n ? 2 : 1);
+      const [pc, den, num] = pick([[10, 10, 1], [20, 5, 1], [25, 4, 1], [50, 2, 1], [75, 4, 3], [5, 20, 1]]);
+      const q = den * rnd(2, n ? 30 : 12), r = q / den * num;
+      if (t === 0) return D(`${pc} % de ${q} = ${trou}`, r, "", `${pc} % de ${q} = ${fmt(r)}`, `${pc} % = ${num}/${den} : ${q} ÷ ${den}${num > 1 ? " × " + num : ""}.`, `${q} ÷ ${den}${num > 1 ? " × " + num : ""} = ${fmt(r)}.`, [[q - pc, `On ne soustrait pas ${pc}.`], [pc * q / 10, "Divise par 100, pas par 10."]]);
+      if (t === 1) { const P = 10 * rnd(2, 15), x = pick([10, 20, 50]); return D(`Un article à ${P} € est soldé à −${x} %. Nouveau prix = ${trou} €`, P * (1 - x / 100), "", `${P} − ${x} % de ${P} = ${P} − ${P * x / 100} = ${P * (1 - x / 100)} €`, `Calcule d'abord ${x} % de ${P}, puis soustrais.`, `${x} % de ${P} = ${P * x / 100} ; ${P} − ${P * x / 100} = ${P * (1 - x / 100)} €.`, [[P - x, `La réduction n'est pas ${x} €, c'est ${x} % du prix.`], [P * x / 100, "Ça, c'est la réduction. On demande le nouveau prix."]]); }
+      const T = pick([20, 25, 40, 50]), k = rnd(1, T - 1); if ((k * 100 / T) % 1) return GEN.pct(n);
+      return D(`${k} élèves sur ${T} = ${trou} %`, k * 100 / T, " %", `${k}/${T} = ${fmt(k / T)} = ${k * 100 / T} %`, `${k} ÷ ${T}, puis × 100.`, `${k} ÷ ${T} = ${fmt(k / T)}, × 100 = ${k * 100 / T} %.`, [[k / T, "Tu as la fréquence décimale ; multiplie par 100."]]);
+    },
+    // ---- conversions
+    conv(n) {
+      const t = rnd(0, n ? 4 : 3);
+      if (t === 0) { const a = rnd(2, 95) / 10; return D(`${fmt(a)} km = ${trou} m`, a * 1000, "", `${fmt(a)} km = ${fmt(a * 1000)} m`, "1 km = 1 000 m : on multiplie par 1 000.", `${fmt(a)} × 1 000 = ${fmt(a * 1000)} m.`, [[a * 100, "1 km = 1 000 m, pas 100 m."]]); }
+      if (t === 1) { const h = rnd(1, 3), m = pick([15, 30, 45, 20, 40]); return D(`${h} h ${m} min = ${trou} min`, h * 60 + m, "", `${h} h ${m} min = ${h} × 60 + ${m} = ${h * 60 + m} min`, "1 h = 60 min (pas 100 !).", `${h} × 60 = ${h * 60}, + ${m} = ${h * 60 + m} min.`, [[h * 100 + m, "Piège : 1 h = 60 min, pas 100 min."]]); }
+      if (t === 2) { const c = rnd(12, 480); return D(`${c} cm = ${trou} m`, c / 100, "", `${c} cm = ${fmt(c / 100)} m`, "1 m = 100 cm : on divise par 100.", `${c} ÷ 100 = ${fmt(c / 100)} m.`, [[c / 10, "1 m = 100 cm : divise par 100, pas par 10."], [c * 100, "Le mètre est plus grand : le nombre doit devenir plus petit."]]); }
+      if (t === 3) { const L = rnd(2, 15) / (n ? 4 : 1); return D(`${fmt(L)} L = ${trou} cL`, L * 100, "", `${fmt(L)} L = ${fmt(L * 100)} cL`, "1 L = 100 cL.", `${fmt(L)} × 100 = ${fmt(L * 100)} cL.`, [[L * 10, "1 L = 100 cL (10 dL)."], [L * 1000, "1 L = 1 000 mL, mais 100 cL."]]); }
+      const d = pick([0.25, 0.5, 0.75, 1.5, 2.5]); return D(`${fmt(d)} h = ${trou} min`, d * 60, "", `${fmt(d)} h = ${fmt(d)} × 60 = ${d * 60} min`, "Heure décimale : multiplie par 60.", `${fmt(d)} × 60 = ${d * 60} min.`, [[d * 100, "0,5 h n'est pas 50 min : × 60 !"]]);
+    },
+    // ---- relatifs
+    rel(n) {
+      let a = rnd(-12, 12) || -3, b = rnd(-12, 12) || 5; if (a >= 0 && b >= 0) a = -a - 1; const t = rnd(0, n ? 2 : 1);
+      if (t === 0) return D(`${aff(a)} + ${neg(b)} = ${trou}`, a + b, "", `${aff(a)} + ${neg(b)} = ${aff(a + b)}`, "Pense à une température : tu pars de " + aff(a) + " et tu montes (ou descends) de " + Math.abs(b) + ".", `${aff(a)} + ${neg(b)} = ${aff(a + b)}.`, [[a - b, "Tu as soustrait au lieu d'additionner."], [Math.abs(a) + Math.abs(b), "Attention aux signes !"]]);
+      if (t === 1) return D(`${aff(a)} − ${neg(b)} = ${trou}`, a - b, "", `${aff(a)} − ${neg(b)} = ${aff(a)} + ${neg(-b)} = ${aff(a - b)}`, "Soustraire un nombre, c'est ajouter son opposé.", `${aff(a)} − ${neg(b)} = ${aff(a)} + ${neg(-b)} = ${aff(a - b)}.`, [[a + b, "Soustraire " + neg(b) + ", c'est ajouter " + neg(-b) + "."]]);
+      const c = rnd(-9, 9) || -4, d = rnd(-9, 9) || 6; return D(`${aff(c)} × ${neg(d)} = ${trou}`, c * d, "", `${aff(c)} × ${neg(d)} = ${aff(c * d)}`, "Règle des signes : même signe → positif ; signes différents → négatif.", `${Math.abs(c)} × ${Math.abs(d)} = ${Math.abs(c * d)}, signe ${c * d >= 0 ? "+" : "−"} : ${aff(c * d)}.`, [[-c * d, "Revois la règle des signes."]]);
+    },
+    // ---- statistiques
+    stat(n) {
+      const t = rnd(0, 2);
+      if (t === 0) { const m = rnd(8, 15), d = rnd(1, 4), e = rnd(1, 3), s = [m - d, m + d, m - e, m + e, m]; const v = s.sort(() => Math.random() - .5); return D(`Moyenne de ${v.join(" ; ")} = ${trou}`, m, "", `(${v.join(" + ")}) ÷ 5 = ${5 * m} ÷ 5 = ${m}`, "Additionne tout, puis divise par le nombre de valeurs (5).", `Somme = ${5 * m}, ÷ 5 = ${m}.`, [[5 * m, "C'est la somme : divise-la par 5."]]); }
+      if (t === 1) { const v = []; for (let i = 0; i < (n ? 6 : 5); i++) v.push(rnd(2, 20)); const s = v.slice().sort((a, b) => a - b), k = s.length, med = k % 2 ? s[(k - 1) / 2] : (s[k / 2 - 1] + s[k / 2]) / 2; return D(`Médiane de ${v.join(" ; ")} = ${trou}`, med, "", `rangée : ${s.join(" ; ")} → médiane ${fmt(med)}`, "Range d'abord les valeurs dans l'ordre croissant, puis prends celle du milieu.", `Rangée : ${s.join(" ; ")}. Médiane = ${fmt(med)}.`, [[v[(k - 1) >> 1], "Tu as pris le milieu SANS ranger : range d'abord !"]]); }
+      const v = [rnd(1, 9), rnd(10, 30), rnd(5, 25), rnd(3, 18)]; const mx = Math.max(...v), mn = Math.min(...v); return D(`Étendue de ${v.join(" ; ")} = ${trou}`, mx - mn, "", `${mx} − ${mn} = ${mx - mn}`, "Étendue = plus grande valeur − plus petite valeur.", `${mx} − ${mn} = ${mx - mn}.`, [[mx, "C'est la plus grande valeur. Retire la plus petite."], [v[v.length - 1] - v[0], "Prends la plus grande et la plus petite, pas la dernière et la première."]]);
+    },
+    // ---- probabilités
+    proba(n) {
+      const t = rnd(0, 2);
+      if (t === 0) { const [ev, f] = pick([["un nombre pair", 3], ["un 6", 1], ["un nombre supérieur à 4", 2], ["un multiple de 3", 2]]); const r = Math.round(f / 6 * 1000) / 1000; return D(`Dé à 6 faces. P(${ev}) = ${frac(trou, 6)}`, f, "", `P(${ev}) = ${f}/6`, "Compte les faces qui conviennent. Il y a 6 faces en tout.", `Faces favorables : ${f}. P = ${f}/6.`, [[6 - f, "Ça, ce sont les faces qui NE conviennent PAS."]]); }
+      if (t === 1) { const r = rnd(1, 6), b = rnd(1, 6), v = 10 - r - b; if (v < 1) return GEN.proba(n); return D(`Sac : ${r} rouges, ${b} bleues, ${v} vertes. P(rouge) = ${trou} (décimal)`, r / 10, "", `P(rouge) = ${r}/10 = ${fmt(r / 10)}`, "P = cas favorables ÷ cas possibles (10 billes).", `${r} ÷ 10 = ${fmt(r / 10)}.`, [[r, "C'est le nombre de billes rouges : divise par le total."], [r / (b + v), "Divise par le TOTAL des billes (10)."]]); }
+      const p = pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.65, 0.7]); return D(`P(A) = ${fmt(p)}. P(non A) = ${trou}`, 1 - p, "", `P(non A) = 1 − ${fmt(p)} = ${fmt(1 - p)}`, "L'événement contraire : 1 − P(A).", `1 − ${fmt(p)} = ${fmt(1 - p)}.`, [[p, "C'est P(A). Le contraire, c'est 1 − P(A)."]]);
+    },
+    // ---- proportionnalité
+    prop(n) {
+      const t = rnd(0, 2);
+      if (t === 0) { const k = rnd(2, 5), p = rnd(2, 9), x = rnd(k + 1, 12); return D(`${k} croissants coûtent ${fmt(k * p * (n === 2 ? 0.5 : 1))} €. ${x} croissants = ${trou} €`, x * p * (n === 2 ? 0.5 : 1), "", `1 croissant = ${fmt(p * (n === 2 ? .5 : 1))} €, donc ${x} = ${fmt(x * p * (n === 2 ? .5 : 1))} €`, `Cherche d'abord le prix d'un croissant (÷ ${k}).`, `${fmt(k * p * (n === 2 ? .5 : 1))} ÷ ${k} = ${fmt(p * (n === 2 ? .5 : 1))} € ; × ${x} = ${fmt(x * p * (n === 2 ? .5 : 1))} €.`, [[k * p * (n === 2 ? .5 : 1) + (x - k), "Ce n'est pas une addition : passe par le prix d'un croissant."]]); }
+      if (t === 1) { const v = pick([30, 40, 60, 80, 90, 120]), h = pick([0.5, 1.5, 2, 3]); return D(`À ${v} km/h pendant ${fmt(h)} h, on parcourt ${trou} km`, v * h, "", `d = v × t = ${v} × ${fmt(h)} = ${fmt(v * h)} km`, "Distance = vitesse × durée (en heures).", `${v} × ${fmt(h)} = ${fmt(v * h)} km.`, [[v / h, "On multiplie la vitesse par la durée, on ne divise pas."]]); }
+      const e = pick([100, 1000, 10000]), c = rnd(2, 9); return D(`Échelle 1/${e} : ${c} cm sur le plan = ${trou} m en vrai`, c * e / 100, "", `${c} × ${e} = ${c * e} cm = ${fmt(c * e / 100)} m`, `1 cm sur le plan = ${e} cm en vrai. Puis convertis en m (÷ 100).`, `${c} × ${e} = ${c * e} cm = ${fmt(c * e / 100)} m.`, [[c * e, "C'est en cm : convertis en mètres (÷ 100)."]]);
+    },
+    // ---- géométrie
+    geo(n) {
+      const t = rnd(0, n ? 3 : 2);
+      if (t === 0) { const L = rnd(3, 12), l = rnd(2, 9); return D(`Rectangle ${L} cm × ${l} cm : aire = ${trou} cm²`, L * l, " cm²", `A = ${L} × ${l} = ${L * l} cm²`, "Aire d'un rectangle = longueur × largeur.", `${L} × ${l} = ${L * l} cm².`, [[2 * (L + l), "Ça, c'est le périmètre (le tour)."]]); }
+      if (t === 1) { const L = rnd(3, 12), l = rnd(2, 9); return D(`Rectangle ${L} cm × ${l} cm : périmètre = ${trou} cm`, 2 * (L + l), " cm", `P = 2 × (${L} + ${l}) = ${2 * (L + l)} cm`, "Périmètre = le tour : 2 × (longueur + largeur).", `2 × (${L} + ${l}) = ${2 * (L + l)} cm.`, [[L * l, "Ça, c'est l'aire."], [L + l, "Il y a 4 côtés : n'oublie pas le × 2."]]); }
+      if (t === 2) { const b = rnd(2, 10), h = 2 * rnd(1, 6); return D(`Triangle de base ${b} cm et de hauteur ${h} cm : aire = ${trou} cm²`, b * h / 2, " cm²", `A = ${b} × ${h} ÷ 2 = ${b * h / 2} cm²`, "Aire d'un triangle = base × hauteur ÷ 2.", `${b} × ${h} = ${b * h}, ÷ 2 = ${b * h / 2} cm².`, [[b * h, "N'oublie pas le ÷ 2 pour un triangle."]]); }
+      const a = rnd(2, 6), b = rnd(2, 6), c = rnd(2, 10); return D(`Pavé ${a} cm × ${b} cm × ${c} cm : volume = ${trou} cm³`, a * b * c, " cm³", `V = ${a} × ${b} × ${c} = ${a * b * c} cm³`, "Volume d'un pavé = longueur × largeur × hauteur.", `${a} × ${b} × ${c} = ${a * b * c} cm³.`, [[a + b + c, "Le volume se calcule en multipliant les trois dimensions."]]);
+    },
+    // ---- algèbre
+    alg(n) {
+      const t = rnd(0, n ? 2 : 1);
+      if (t === 0) { const a = rnd(2, 6), b = rnd(1, 10), x = rnd(1, 9); return D(`${a}x + ${b} = ${a * x + b}, donc x = ${trou}`, x, "", `${a}x = ${a * x + b} − ${b} = ${a * x} ; x = ${a * x} ÷ ${a} = ${x}`, `Enlève ${b} des deux côtés, puis divise par ${a}.`, `${a * x + b} − ${b} = ${a * x}, puis ${a * x} ÷ ${a} = ${x}.`, [[(a * x + b) / a - b, "Fais d'abord − " + b + ", puis ÷ " + a + "."], [a * x, "Il reste à diviser par " + a + "."]]); }
+      if (t === 1) { const a = rnd(2, 5), b = rnd(1, 9), x = rnd(2, 6); return D(`Pour x = ${x}, ${a}x + ${b} = ${trou}`, a * x + b, "", `${a} × ${x} + ${b} = ${a * x + b}`, `Remplace x par ${x} : « ${a}x » veut dire ${a} × x.`, `${a} × ${x} = ${a * x}, + ${b} = ${a * x + b}.`, [[Number(`${a}${x}`) + b, `« ${a}x » n'est pas le nombre ${a}${x} : c'est ${a} × ${x}.`], [a + x + b, "« " + a + "x » veut dire " + a + " × x, pas " + a + " + x."]]); }
+      const a = rnd(2, 6), b = rnd(2, 9); return D(`${a}(x + ${b}) = ${a}x + ${trou}`, a * b, "", `${a}(x + ${b}) = ${a}x + ${a * b}`, `Développer : ${a} multiplie CHAQUE terme de la parenthèse.`, `${a} × x = ${a}x et ${a} × ${b} = ${a * b}.`, [[b, `Le ${a} multiplie aussi le ${b}.`], [a + b, "On multiplie, on n'additionne pas."]]);
+    },
+    // ---- légendaire
+    leg(n) {
+      const t = rnd(0, 4);
+      if (t === 0) { const a = rnd(3, 15); return D(`${a}² = ${trou}`, a * a, "", `${a}² = ${a} × ${a} = ${a * a}`, `${a}² veut dire ${a} × ${a}.`, `${a} × ${a} = ${a * a}.`, [[2 * a, `${a}² n'est pas ${a} × 2 : c'est ${a} × ${a}.`]]); }
+      if (t === 1) { const a = rnd(2, 12); return D(`√${a * a} = ${trou}`, a, "", `√${a * a} = ${a} car ${a} × ${a} = ${a * a}`, "Quel nombre multiplié par lui-même donne " + a * a + " ?", `${a} × ${a} = ${a * a}, donc √${a * a} = ${a}.`, [[a * a / 2, "La racine n'est pas la moitié."]]); }
+      if (t === 2) { const [p, q, r] = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]); return D(`Triangle rectangle, côtés de l'angle droit ${p} cm et ${q} cm. Hypoténuse = ${trou} cm`, r, " cm", `${p}² + ${q}² = ${p * p} + ${q * q} = ${r * r} ; √${r * r} = ${r} cm`, "Pythagore : hypoténuse² = a² + b², puis racine carrée.", `${p * p} + ${q * q} = ${r * r}, √${r * r} = ${r} cm.`, [[p + q, "On n'additionne pas les côtés : on additionne leurs CARRÉS, puis racine."], [r * r, "Il reste à prendre la racine carrée."]]); }
+      if (t === 3) { const a = rnd(2, 5), b = rnd(1, 9), x = rnd(-3, 6); return D(`f(x) = ${a}x + ${b}. f(${aff(x)}) = ${trou}`, a * x + b, "", `f(${aff(x)}) = ${a} × ${neg(x)} + ${b} = ${aff(a * x + b)}`, `Remplace x par ${aff(x)}.`, `${a} × ${neg(x)} = ${aff(a * x)}, + ${b} = ${aff(a * x + b)}.`, [[a + x + b, "« " + a + "x » veut dire " + a + " × x."]]); }
+      const r = rnd(3, 6), p = pick([10, 20, 25, 50]); return D(`Scratch : « répéter ${r} fois : avancer de ${p} pas ». Le lutin avance de ${trou} pas en tout`, r * p, "", `${r} × ${p} = ${r * p} pas`, `La boucle répète l'instruction ${r} fois.`, `${r} × ${p} = ${r * p} pas.`, [[r + p, "La boucle répète : on multiplie."]]);
+    }
+  };
+  function genererDefi(niv, bete) {
+    NEGOK = bete.dom === "rel" || bete.dom === "leg";
+    return GEN[bete.dom](niv);
+  }
+
+  const SPRITES = {
+    blob: [
+      "................",
+      "................",
+      ".....kkkkkk.....",
+      "....kaaaaaak....",
+      "...kaaaaaaaak...",
+      "..kaaaaaaaaaak..",
+      "..kaeepaaeepak..",
+      "..kaeepaaeepak..",
+      ".kaaaaaaaaaaaak.",
+      ".kaaaabbbbaaaak.",
+      ".kaaabbbbbbaaak.",
+      ".kaaabbbbbbaaak.",
+      "..kaaabbbbaaak..",
+      "...kaaaaaaaak...",
+      "....kk....kk....",
+      "................"],
+    quadru: [
+      "..k.........k...",
+      ".kak.......kak..",
+      ".kaak.....kaak..",
+      ".kaaakkkkkaaak..",
+      ".kaaaaaaaaaaak..",
+      ".kaeepaaaeepak..",
+      ".kaeepaaaeepak..",
+      ".kaaaaakaaaaak..",
+      "..kaaaaaaaaak...",
+      "..kaabbbbbaakkk.",
+      "..kaabbbbbaaaak.",
+      "..kaabbbbbaaak..",
+      "..kaaaaaaaaak...",
+      "..kak.kak.kak...",
+      "..kk..kk..kk....",
+      "................"],
+    insecte: [
+      "................",
+      "..kk........kk..",
+      ".kbbk......kbbk.",
+      ".kbbbk....kbbbk.",
+      "..kbbbkkkkbbbk..",
+      "...kkaaaaaakk...",
+      "...kaeepeepak...",
+      "...kaeepeepak...",
+      "...kaaaaaaaak...",
+      "..kkaabbbbaakk..",
+      ".kbkaabbbbaakbk.",
+      ".kbkaaaaaaaakbk.",
+      "..k.kaaaaaak.k..",
+      "....kak..kak....",
+      "....kk....kk....",
+      "................"],
+    oiseau: [
+      "................",
+      "......kkkk......",
+      ".....kaaaak.....",
+      "....kaaaaaak....",
+      "....kaeepaakkk..",
+      "....kaeepaakbbk.",
+      "....kaaaaaakkk..",
+      "...kaaaaaaak....",
+      "..kbaaaaaaaak...",
+      ".kbbaaaaaaaak...",
+      ".kbbbaaaaaaak...",
+      "..kbbaaaaaak....",
+      "...kkaaaaakk....",
+      ".....kk.kk......",
+      ".....k...k......",
+      "................"],
+    serpent: [
+      "................",
+      ".........kkkk...",
+      "........kaaaak..",
+      ".......kaeepak..",
+      ".......kaeepak..",
+      ".......kaaaaak..",
+      "........kaabk...",
+      ".......kaabk....",
+      "......kaabk.....",
+      ".....kaabk......",
+      "....kaabk..kk...",
+      "...kaabkkkkaak..",
+      "...kaabbbbbaak..",
+      "....kaaaaaaak...",
+      ".....kkkkkkk....",
+      "................"],
+    etoile: [
+      ".......kk.......",
+      "......kaak......",
+      "......kaak......",
+      ".....kaaaak.....",
+      "kkkkkaaaaaakkkkk",
+      ".kaaaaaaaaaaaak.",
+      "..kaaeepaeepak..",
+      "...kaeepaeepk...",
+      "...kaaaaaaaak...",
+      "..kaaabbbbaaak..",
+      "..kaabk..kbaak..",
+      ".kaabk....kbaak.",
+      ".kabk......kbak.",
+      ".kk..........kk.",
+      "................",
+      "................"],
+    dino: [
+      ".........kkkk...",
+      "....k.k.kaaaak..",
+      "...kbkbkaeepak..",
+      "...kbbbkaeepak..",
+      "..kbbbbkaaaaakk.",
+      "..kbbbkaaaaaaak.",
+      ".kbbbkaaaaakkk..",
+      ".kbbkaaaaaak....",
+      "kbbkaaaaaaak....",
+      "kbkaaaabbaak....",
+      "kbkaaabbbbak....",
+      ".kkaaabbbbak....",
+      "...kaaaaaaak....",
+      "...kak..kak.....",
+      "...kk...kk......",
+      "................"]
+  };
+
+  function dessinerBete(ctx, b, x, y, taille, silhouette, cligne) {
+    const map = SPRITES[b.forme], px = taille / 16;
+    for (let r = 0; r < 16; r++) {
+      const ligne = (map[r] || "").padEnd(16, ".");
+      for (let c = 0; c < 16; c++) {
+        const ch = ligne[c];
+        if (ch === ".") continue;
+        let col;
+        if (silhouette) col = ch === "k" ? "#0b0f1e" : "#3b4466";
+        else col = { k: "#111", a: b.c1, b: b.c2, e: cligne ? b.c1 : "#fff", p: cligne ? "#111" : "#111" }[ch];
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.floor(x + c * px), Math.floor(y + r * px), Math.ceil(px), Math.ceil(px));
+      }
+    }
+  }
+
+  // ================= Le monde en cubes =================
+  const cv = $("monde"), ctx = cv.getContext("2d");
+  let W = 960, H = 540;
+  const T = 32, MW = 90, MH = 64;
+  // Taille de la fenêtre de jeu : plus étroite et plus haute sur téléphone, pour des cases assez grandes
+  function ajusterTaille() {
+    const largeur = cv.parentElement.clientWidth || 960;
+    const etroit = largeur < 700;
+    const nW = etroit ? 480 : 960;
+    const hautMax = Math.max(260, window.innerHeight * (etroit ? 0.62 : 0.72));
+    const hautVoulu = Math.min(etroit ? largeur * 1.15 : largeur * 0.5625, hautMax);
+    const nH = Math.max(288, Math.min(etroit ? 640 : 540, Math.round(nW * hautVoulu / largeur / 4) * 4));
+    if (nW !== W || nH !== H) { W = nW; H = nH; cv.width = W; cv.height = H; }
+  }
+  // tuiles : 0 herbe, 1 hautes herbes, 2 eau, 3 sable, 4 arbre, 5 rocher, 6 fleurs
+  let carte = [], seed = 1;
+  function hash(x, y, s) {
+    let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177 | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function bruit(x, y, s) {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const v00 = hash(x0, y0, s), v10 = hash(x0 + 1, y0, s), v01 = hash(x0, y0 + 1, s), v11 = hash(x0 + 1, y0 + 1, s);
+    return (v00 * (1 - sx) + v10 * sx) * (1 - sy) + (v01 * (1 - sx) + v11 * sx) * sy;
+  }
+  const fbm = (x, y, s) => (bruit(x, y, s) * 0.6 + bruit(x * 2, y * 2, s + 7) * 0.3 + bruit(x * 4, y * 4, s + 13) * 0.1);
+  const marchable = t => t === 0 || t === 1 || t === 3 || t === 6;
+
+  function genererCarte() {
+    for (let essai = 0; essai < 30; essai++) {
+      seed = rnd(1, 99999);
+      carte = [];
+      for (let y = 0; y < MH; y++) {
+        const ligne = [];
+        for (let x = 0; x < MW; x++) {
+          const e = fbm(x / 11, y / 11, seed), m = fbm(x / 8, y / 8, seed + 101), r = hash(x, y, seed + 5);
+          let t;
+          if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) t = 4;
+          else if (e < 0.36) t = 2;
+          else if (e < 0.40) t = 3;
+          else if (e > 0.70 && r < 0.45) t = r < 0.12 ? 5 : 4;
+          else if (m > 0.54) t = 1;
+          else if (r < 0.05) t = 4;
+          else if (r < 0.10) t = 6;
+          else t = 0;
+          ligne.push(t);
+        }
+        carte.push(ligne);
+      }
+      // point de départ + zone accessible
+      let depart = null;
+      for (let rayon = 0; rayon < 30 && !depart; rayon++)
+        for (let dy = -rayon; dy <= rayon && !depart; dy++)
+          for (let dx = -rayon; dx <= rayon && !depart; dx++) {
+            const x = (MW >> 1) + dx, y = (MH >> 1) + dy;
+            if (carte[y] && carte[y][x] === 0) depart = { x, y };
+          }
+      if (!depart) continue;
+      const vu = new Set([depart.x + "," + depart.y]), file = [depart];
+      let herbes = 0;
+      while (file.length) {
+        const { x, y } = file.pop();
+        if (carte[y][x] === 1) herbes++;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, k = nx + "," + ny;
+          if (!vu.has(k) && carte[ny] && marchable(carte[ny][nx])) { vu.add(k); file.push({ x: nx, y: ny }); }
+        }
+      }
+      if (vu.size > 900 && herbes > 120) return depart;
+    }
+    return { x: MW >> 1, y: MH >> 1 };
+  }
+
+  const joueur = { x: 0, y: 0, px: 0, py: 0, dir: "bas", bouge: 0, dx: 0, dy: 0, pas: 0, calme: 0 };
+  function placerJoueur(p) {
+    Object.assign(joueur, { x: p.x, y: p.y, px: p.x * T, py: p.y * T, bouge: 0, calme: 3 });
+  }
+
+  // Couleurs des cubes
+  const C = {
+    herbe: ["#6ab04c", "#63a646"], hautes: "#3e8e2f", eau: ["#3d7ee0", "#4b8cf0"], sable: ["#e8d48b", "#dfca7e"],
+    tronc: "#7a4a24", feuilles: ["#2f7d32", "#256629", "#3f9a43"], roc: ["#9aa0a6", "#6f757b", "#b5bac0"]
+  };
+
+  function sol(t, x, y, sx, sy, temps) {
+    const v = hash(x, y, seed + 9) < 0.5 ? 0 : 1;
+    if (t === 2) {
+      ctx.fillStyle = C.eau[v]; ctx.fillRect(sx, sy, T, T);
+      ctx.fillStyle = "rgba(255,255,255,.35)";
+      const o = Math.floor((temps / 12 + x * 3 + y * 5) % 24);
+      ctx.fillRect(sx + o % T, sy + 10, 8, 2); ctx.fillRect(sx + (o + 14) % T, sy + 22, 6, 2);
+      return;
+    }
+    if (t === 3) { ctx.fillStyle = C.sable[v]; ctx.fillRect(sx, sy, T, T); return; }
+    ctx.fillStyle = C.herbe[v]; ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(sx + 6 + v * 12, sy + 8, 3, 3); ctx.fillRect(sx + 20 - v * 8, sy + 22, 3, 3);
+    if (t === 6) {
+      const cols = ["#ff595e", "#ffca3a", "#ffffff", "#c77dff"];
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = cols[Math.floor(hash(x, y, seed + i) * 4)];
+        ctx.fillRect(sx + 5 + i * 9, sy + 6 + ((i * 11 + x) % 18), 4, 4);
+      }
+    }
+  }
+  function objet(t, x, y, sx, sy, temps) {
+    if (t === 1) {
+      const vent = Math.round(Math.sin(temps / 20 + x * 0.7 + y * 0.3) * 1.5);
+      ctx.fillStyle = C.hautes;
+      for (let i = 0; i < 5; i++) {
+        const bx = sx + 2 + i * 6, h = 14 + ((i * 7 + x + y) % 6);
+        ctx.fillRect(bx + vent, sy + T - h, 4, h);
+      }
+      ctx.fillStyle = "#56b043";
+      for (let i = 0; i < 4; i++) ctx.fillRect(sx + 5 + i * 6 + vent, sy + T - 12 - (i % 2) * 3, 3, 8);
+    } else if (t === 4) {
+      ctx.fillStyle = C.tronc; ctx.fillRect(sx + 11, sy + 12, 10, 20);
+      ctx.fillStyle = C.feuilles[1]; ctx.fillRect(sx - 2, sy - 8, T + 4, 22);   // face avant
+      ctx.fillStyle = C.feuilles[0]; ctx.fillRect(sx - 2, sy - 22, T + 4, 16);  // dessus
+      ctx.fillStyle = C.feuilles[2]; ctx.fillRect(sx + 4, sy - 18, 8, 6); ctx.fillRect(sx + 18, sy - 14, 6, 4);
+      ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 2; ctx.strokeRect(sx - 2, sy - 22, T + 4, 38);
+    } else if (t === 5) {
+      ctx.fillStyle = C.roc[1]; ctx.fillRect(sx + 2, sy + 10, T - 4, 20);
+      ctx.fillStyle = C.roc[0]; ctx.fillRect(sx + 2, sy, T - 4, 14);
+      ctx.fillStyle = C.roc[2]; ctx.fillRect(sx + 6, sy + 3, 8, 4);
+      ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2; ctx.strokeRect(sx + 2, sy, T - 4, 30);
+    }
+  }
+  function dessinerJoueur(sx, sy, temps) {
+    const marche = joueur.bouge ? Math.floor(temps / 6) % 2 : 0;
+    const y0 = sy - 6 - marche;
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(sx + 6, sy + 26, 20, 5);
+    ctx.fillStyle = "#264653"; ctx.fillRect(sx + 9, y0 + 24, 6, 8 + marche); ctx.fillRect(sx + 17, y0 + 24, 6, 8 - marche + 1); // jambes
+    ctx.fillStyle = "#f77f00"; ctx.fillRect(sx + 7, y0 + 12, 18, 13);                // veste
+    ctx.fillStyle = "#6d4c41"; if (joueur.dir === "haut") ctx.fillRect(sx + 8, y0 + 13, 16, 10); // sac
+    ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx + 9, y0 + 1, 14, 12);                 // tête
+    ctx.fillStyle = "#1d3557"; ctx.fillRect(sx + 8, y0 - 1, 16, 5);                  // bonnet
+    ctx.fillStyle = "#e63946"; ctx.fillRect(sx + 8, y0 + 3, 16, 2);
+    ctx.fillStyle = "#111";
+    if (joueur.dir === "bas") { ctx.fillRect(sx + 12, y0 + 7, 2, 3); ctx.fillRect(sx + 18, y0 + 7, 2, 3); }
+    if (joueur.dir === "gauche") ctx.fillRect(sx + 10, y0 + 7, 2, 3);
+    if (joueur.dir === "droite") ctx.fillRect(sx + 20, y0 + 7, 2, 3);
+    ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.strokeRect(sx + 7, y0 - 1, 18, 26);
+  }
+
+  // ================= Déplacements =================
+  const touches = new Set();
+  const DIRS = { haut: [0, -1], bas: [0, 1], gauche: [-1, 0], droite: [1, 0] };
+  const CLE = { ArrowUp: "haut", ArrowDown: "bas", ArrowLeft: "gauche", ArrowRight: "droite", z: "haut", w: "haut", s: "bas", q: "gauche", a: "gauche", d: "droite" };
+  window.addEventListener("keydown", e => {
+    if (combat.actif) { toucheCombat(e); return; }
+    const d = CLE[e.key] || CLE[e.key.toLowerCase()];
+    if (d) { touches.add(d); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", e => { const d = CLE[e.key] || CLE[(e.key || "").toLowerCase()]; if (d) touches.delete(d); });
+  document.querySelectorAll("#pad button").forEach(b => {
+    const d = b.dataset.d;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); touches.add(d); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => touches.delete(d)));
+  });
+
+  // Doigt (ou clic maintenu) sur la carte : le joueur marche vers ce côté
+  let doigt = null;
+  function dirDoigt() {
+    if (!doigt) return null;
+    const camX = Math.max(0, Math.min(MW * T - W, joueur.px + T / 2 - W / 2));
+    const camY = Math.max(0, Math.min(MH * T - H, joueur.py + T / 2 - H / 2));
+    const dx = doigt.x - (joueur.px - camX + T / 2), dy = doigt.y - (joueur.py - camY + T / 2);
+    if (Math.abs(dx) < T * 0.6 && Math.abs(dy) < T * 0.6) return null;
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "droite" : "gauche") : (dy > 0 ? "bas" : "haut");
+  }
+  function posDoigt(e) {
+    const r = cv.getBoundingClientRect();
+    doigt = { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} posDoigt(e); });
+  cv.addEventListener("pointermove", e => { if (doigt) posDoigt(e); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => cv.addEventListener(ev, () => { doigt = null; }));
+
+  function majJoueur() {
+    if (combat.actif || transition > 0) return;
+    if (joueur.bouge) {
+      joueur.px += joueur.dx * 4; joueur.py += joueur.dy * 4; joueur.bouge -= 4;
+      if (joueur.bouge <= 0) {
+        joueur.bouge = 0; joueur.px = joueur.x * T; joueur.py = joueur.y * T;
+        if (joueur.calme > 0) joueur.calme--;
+        if (carte[joueur.y][joueur.x] === 1 && joueur.calme === 0 && Math.random() < 0.13) declencherRencontre();
+      }
+      return;
+    }
+    const d = ["haut", "bas", "gauche", "droite"].find(k => touches.has(k)) || dirDoigt();
+    if (!d) return;
+    joueur.dir = d;
+    const [dx, dy] = DIRS[d], nx = joueur.x + dx, ny = joueur.y + dy;
+    if (carte[ny] && marchable(carte[ny][nx])) {
+      joueur.x = nx; joueur.y = ny; joueur.dx = dx; joueur.dy = dy; joueur.bouge = T;
+    }
+  }
+
+  // ================= Rendu du monde =================
+  let temps = 0, transition = 0;
+  function dessinerMonde() {
+    const camX = Math.max(0, Math.min(MW * T - W, joueur.px + T / 2 - W / 2));
+    const camY = Math.max(0, Math.min(MH * T - H, joueur.py + T / 2 - H / 2));
+    const x0 = Math.floor(camX / T), y0 = Math.floor(camY / T);
+    for (let y = y0; y <= y0 + Math.ceil(H / T) + 1; y++)
+      for (let x = x0; x <= x0 + Math.ceil(W / T); x++)
+        if (carte[y] && carte[y][x] !== undefined) sol(carte[y][x], x, y, Math.round(x * T - camX), Math.round(y * T - camY), temps);
+    const jy = Math.round(joueur.py / T);
+    for (let y = y0; y <= y0 + Math.ceil(H / T) + 1; y++) {
+      for (let x = x0; x <= x0 + Math.ceil(W / T); x++)
+        if (carte[y] && carte[y][x] !== undefined) objet(carte[y][x], x, y, Math.round(x * T - camX), Math.round(y * T - camY), temps);
+      if (y === jy) {
+        dessinerJoueur(Math.round(joueur.px - camX), Math.round(joueur.py - camY), temps);
+        // les hautes herbes repassent devant les jambes
+        if (carte[joueur.y][joueur.x] === 1 && !joueur.bouge) {
+          ctx.fillStyle = C.hautes;
+          const sx = Math.round(joueur.px - camX), sy = Math.round(joueur.py - camY);
+          for (let i = 0; i < 5; i++) ctx.fillRect(sx + 2 + i * 6, sy + T - 12, 4, 12);
+        }
+      }
+    }
+    // HUD
+    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(8, 8, Math.min(360, W - 16), 30);
+    ctx.fillStyle = "#ffd23f"; ctx.font = "bold 16px Courier New"; ctx.textAlign = "left";
+    ctx.fillText(`📘 Brevetodex ${nbEspeces()}/12   ⭐ ${score} pts`, 16, 29);
+    if (nbEspeces() === 0 && temps < 600) {
+      const court = W < 700, lw = court ? W - 20 : 500;
+      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(W / 2 - lw / 2, H - 56, lw, 36);
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+      ctx.fillText(court ? "Va dans les hautes herbes !" : "Marche dans les hautes herbes pour trouver des Brevetobêtes !", W / 2, H - 32);
+    }
+    if (transition > 0) {
+      ctx.fillStyle = (Math.floor(transition / 5) % 2) ? "rgba(0,0,0,.85)" : "rgba(255,255,255,.75)";
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // ================= Collection et score =================
+  const attrapees = BETES.map(() => 0);
+  let score = 0;
+  const nbEspeces = () => attrapees.filter(n => n > 0).length;
+  const miniCanvas = [];
+  function construireDex() {
+    const dex = $("dex"); dex.innerHTML = "";
+    BETES.forEach((b, i) => {
+      const s = document.createElement("div"); s.className = "slot";
+      const c = document.createElement("canvas"); c.width = 48; c.height = 48;
+      const n = document.createElement("div");
+      s.append(c, n); dex.append(s); miniCanvas[i] = { s, c, n };
+    });
+    majDex();
+  }
+  function majDex() {
+    BETES.forEach((b, i) => {
+      const { s, c, n } = miniCanvas[i], g = c.getContext("2d");
+      g.clearRect(0, 0, 48, 48);
+      dessinerBete(g, b, 0, 0, 48, attrapees[i] === 0, false);
+      s.classList.toggle("ok", attrapees[i] > 0);
+      n.textContent = attrapees[i] ? `${b.nom}${attrapees[i] > 1 ? " ×" + attrapees[i] : ""}` : "??? " + b.co;
+    });
+    $("dexCompte").textContent = `${nbEspeces()}/12`;
+    $("total").textContent = `Total : ${score} point${score > 1 ? "s" : ""}`;
+  }
+  let nbJournal = 0, nbPieges = 0;
+  const histoire = { journal: [], pieges: [] };
+  function ajouterJournal(texte, sansSauver) {
+    if (!nbJournal) $("journal").innerHTML = "";
+    nbJournal++;
+    const d = document.createElement("div"); d.textContent = texte; $("journal").prepend(d);
+    if (!sansSauver) { histoire.journal.push(texte); sauver(); }
+  }
+  function ajouterPiege(texte, sansSauver) {
+    if (!nbPieges) $("pieges").innerHTML = "";
+    nbPieges++;
+    const d = document.createElement("div"); d.textContent = texte; $("pieges").prepend(d);
+    if (!sansSauver) { histoire.pieges.push(texte); sauver(); }
+  }
+
+  // ================= Sauvegarde sur l'appareil =================
+  // La collection survit au bouton « Précédent », à une fermeture d'onglet ou à un rechargement.
+  const CLE_SAUVEGARDE = "brevetobetes-v1";
+  function sauver() {
+    try {
+      localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify({ attrapees, score, journal: histoire.journal.slice(-60), pieges: histoire.pieges.slice(-40),
+        niveau: $("niveau").value, mode: $("mode").value }));
+    } catch (e) { /* stockage indisponible (navigation privée) */ }
+  }
+  function charger() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CLE_SAUVEGARDE) || "null");
+      if (!d) return;
+      (d.attrapees || []).forEach((n, i) => { if (i < attrapees.length) attrapees[i] = n | 0; });
+      score = d.score | 0;
+      if (d.niveau) $("niveau").value = d.niveau;
+      if (d.mode) $("mode").value = d.mode;
+      (d.journal || []).forEach(t => { histoire.journal.push(t); ajouterJournal(t, true); });
+      (d.pieges || []).forEach(t => { histoire.pieges.push(t); ajouterPiege(t, true); });
+    } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
+  }
+  function effacerPartie() {
+    attrapees.fill(0); score = 0; histoire.journal.length = 0; histoire.pieges.length = 0; nbJournal = 0; nbPieges = 0;
+    $("journal").innerHTML = `<div class="aide">Aucune capture pour l'instant.</div>`;
+    $("pieges").innerHTML = `<div class="aide">Quand tu tombes dans un piège classique, il s'affiche ici.</div>`;
+    try { localStorage.removeItem(CLE_SAUVEGARDE); } catch (e) { /* rien */ }
+    majDex();
+  }
+
+  // ================= Combat / capture =================
+  const combat = { actif: false };
+  const arene = $("arene").getContext("2d");
+
+  function choisirBete() {
+    const pool = [];
+    BETES.forEach((b, i) => {
+      if (b.rare === 2 && nbEspeces() < 6) return;
+      const poids = [10, 3, 1][b.rare];
+      for (let k = 0; k < poids; k++) pool.push(i);
+    });
+    return pick(pool);
+  }
+
+  function declencherRencontre() {
+    touches.clear();
+    transition = 30;
+    melodie([392, 330, 392, 523]);
+    setTimeout(ouvrirCombat, 520);
+  }
+
+  function ouvrirCombat() {
+    const i = choisirBete(), b = BETES[i];
+    const niv = +$("niveau").value, mode = $("mode").value;
+    const defi = genererDefi(niv, b);
+    let enQcm = mode === "qcm" || (mode === "mixte" && b.rare === 0);
+    Object.assign(combat, { actif: true, i, b, defi, enQcm, essais: 0, indice: false, fini: false, anim: null, t: 0 });
+    $("nomBete").textContent = `${b.nom} ${b.emb}`;
+    $("rarete").textContent = `Une Brevetobête ${RARETE[b.rare]} sauvage apparaît ! Domaine : ${b.domN}.` + (attrapees[i] ? " (déjà dans ton Brevetodex)" : " (nouvelle espèce !)");
+    $("defi").innerHTML = defi.texte;
+    $("retour").innerHTML = enQcm ? "Choisis la bonne réponse pour lancer ta Brevetobulle." : "Tape ta réponse, puis lance ta Brevetobulle.";
+    $("btnIndice").disabled = false; $("btnFuir").style.display = ""; $("btnSuite").style.display = "none";
+    const choix = $("choix"); choix.innerHTML = "";
+    if (enQcm) {
+      const options = [defi.rep, ...defi.qcm].sort(() => Math.random() - 0.5);
+      options.forEach((v, k) => {
+        const bt = document.createElement("button");
+        bt.textContent = `${k + 1}. ${fmt(v)}${defi.unite}`;
+        bt.onclick = () => repondre(v, bt);
+        choix.append(bt);
+      });
+      choix.style.display = "grid"; $("saisie").style.display = "none";
+    } else {
+      choix.style.display = "none"; $("saisie").style.display = "flex";
+      $("champ").value = ""; setTimeout(() => $("champ").focus(), 50);
+    }
+    $("combat").classList.add("on");
+    try { history.pushState({ fracto: "combat" }, ""); } catch (e) { /* fichier local sans historique */ }
+    bip(660, 0.15, "triangle");
+  }
+
+  function lireSaisie() {
+    const brut = $("champ").value.trim().replace(/\s/g, "").replace("%", "").replace(",", ".").replace(/[−–]/g, "-");
+    if (!/^-?\d*\.?\d+$/.test(brut)) {
+      $("retour").innerHTML = `<span class="indice">Écris un nombre, par exemple 40, 0,4 ou −3.</span>`;
+      return;
+    }
+    repondre(parseFloat(brut), null);
+  }
+  $("btnLancer").onclick = lireSaisie;
+  $("champ").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); lireSaisie(); } });
+
+  function toucheCombat(e) {
+    if (e.key === "Escape") { fuir(); return; }
+    if (combat.fini && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fermerCombat(); return; }
+    if (combat.enQcm && !combat.fini && /^[1-4]$/.test(e.key)) {
+      const bt = $("choix").children[+e.key - 1];
+      if (bt && !bt.disabled) bt.click();
+    }
+  }
+
+  function repondre(v, bouton) {
+    if (combat.fini || (combat.anim && combat.anim !== "secoue")) return;
+    const { defi, b } = combat;
+    combat.essais++;
+    if (proche(v, defi.rep)) {
+      combat.anim = "capture"; combat.t = 0;
+      $("retour").innerHTML = `<span class="bon">Bien vu ! Tu lances ta Brevetobulle…</span>`;
+      melodie([523, 659, 784]);
+      setTimeout(() => reussite(), 1500);
+      return;
+    }
+    const msg = defi.piege(v);
+    if (msg) ajouterPiege(`${fmt(v)}${defi.unite} au lieu de ${fmt(defi.rep)}${defi.unite} → ${msg}`);
+    if (bouton) bouton.disabled = true;
+    if (combat.essais >= 2) {
+      combat.anim = "fuite"; combat.t = 0; combat.fini = true;
+      $("retour").innerHTML = `<span class="mauvais">Raté ! ${b.nom} s'enfuit…</span><br>Correction : ${defi.correction}`;
+      bip(200, 0.3, "sawtooth");
+      ajouterJournal(`✗ ${b.nom} s'est enfuie · correction : ${defi.trace}`);
+      finCombat();
+    } else {
+      combat.anim = "secoue"; combat.t = 0;
+      $("retour").innerHTML = `<span class="mauvais">La Brevetobulle éclate ! ${msg ? msg : "Ce n'est pas la bonne réponse."}</span><br><span class="indice">Encore un essai.</span>`;
+      bip(220, 0.2, "sawtooth");
+      if (!combat.enQcm) { $("champ").select(); }
+    }
+  }
+
+  function reussite() {
+    const { i, b, defi } = combat;
+    let pts = POINTS[b.rare];
+    if (combat.indice) pts--;
+    if (combat.essais > 1) pts--;
+    pts = Math.max(1, pts);
+    const nouvelle = attrapees[i] === 0;
+    attrapees[i]++; score += pts; combat.fini = true; combat.anim = "attrapee";
+    sauver();
+    ajouterJournal(`🫧 ${b.nom} : ${defi.trace}  (+${pts} pt${pts > 1 ? "s" : ""})`);
+    $("retour").innerHTML = `<span class="bon">Attrapée ! ${b.nom} rejoint ton Brevetodex${nouvelle ? " (nouvelle espèce)" : ""}. +${pts} pt${pts > 1 ? "s" : ""}</span><br>À recopier : ${defi.trace}`;
+    melodie(b.rare === 2 ? [523, 659, 784, 1046, 784, 1046] : [523, 659, 784, 1046]);
+    majDex();
+    if (nbEspeces() === 12 && nouvelle) $("retour").innerHTML += `<br><span class="indice">🏆 BREVETODEX COMPLET ! Montre ton écran au prof.</span>`;
+    finCombat();
+  }
+  function finCombat() {
+    $("btnIndice").disabled = true; $("btnFuir").style.display = "none";
+    $("btnSuite").style.display = ""; $("btnSuite").focus();
+    $("choix").querySelectorAll("button").forEach(bt => bt.disabled = true);
+  }
+  function fuir() {
+    if (combat.anim === "capture") { combat.parPrecedent = false; return; } // la Brevetobulle est déjà lancée
+    if (combat.fini) { fermerCombat(); return; }
+    ajouterJournal(`🏃 Tu as fui ${combat.b.nom} · réponse : ${combat.defi.trace}`);
+    fermerCombat();
+  }
+  // Bouton « Précédent » du navigateur ou du téléphone pendant un combat = fuir (on reste dans le jeu)
+  let ignorerRetour = false;
+  window.addEventListener("popstate", () => {
+    if (ignorerRetour) { ignorerRetour = false; return; }
+    if (combat.actif) { combat.parPrecedent = true; fuir(); }
+  });
+  function fermerCombat() {
+    if (!combat.parPrecedent && history.state && history.state.fracto === "combat") { ignorerRetour = true; history.back(); }
+    combat.parPrecedent = false;
+    combat.actif = false; combat.anim = null;
+    $("combat").classList.remove("on");
+    joueur.calme = 4;
+    if (document.activeElement) document.activeElement.blur();
+  }
+  $("btnFuir").onclick = fuir;
+  $("btnSuite").onclick = fermerCombat;
+  $("btnIndice").onclick = () => {
+    if (combat.fini) return;
+    combat.indice = true; $("btnIndice").disabled = true;
+    $("retour").innerHTML = `<span class="indice">💡 ${combat.defi.indice}</span>`;
+  };
+
+  function dessinerArene() {
+    if (!combat.actif) return;
+    const g = arene, b = combat.b, t = ++combat.t;
+    g.clearRect(0, 0, 256, 256);
+    g.fillStyle = "#4f8f3a"; g.beginPath(); g.ellipse(128, 206, 96, 22, 0, 0, Math.PI * 2); g.fill();
+    let ech = 1, dx = 0, dy = Math.round(Math.sin(t / 14) * 3), alpha = 1;
+    if (combat.anim === "secoue" && t < 30) dx = Math.round(Math.sin(t) * 6);
+    if (combat.anim === "fuite") { dx = Math.min(300, t * 6); alpha = Math.max(0, 1 - t / 40); }
+    const bulle = combat.anim === "capture" || combat.anim === "attrapee";
+    if (bulle) {
+      const k = combat.anim === "attrapee" ? 1 : Math.min(1, t / 40);
+      ech = 1 - 0.75 * k;
+    }
+    g.globalAlpha = alpha;
+    const taille = 160 * ech;
+    if (!(combat.anim === "attrapee")) dessinerBete(g, b, 128 - taille / 2 + dx, 200 - taille + dy, taille, false, t % 120 < 6);
+    g.globalAlpha = 1;
+    if (bulle) {
+      const k = Math.min(1, t / 25), bx = 128, by = 230 - 110 * k;
+      const wob = combat.anim === "attrapee" ? 0 : Math.sin(t / 3) * 3 * (t > 40 ? 1 : 0);
+      g.fillStyle = "rgba(160,220,255,.45)"; g.strokeStyle = "#e0f4ff"; g.lineWidth = 3;
+      g.beginPath(); g.arc(bx + wob, by, 30, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = "#fff"; g.font = "bold 24px Courier New"; g.textAlign = "center"; g.fillText("%", bx + wob, by + 8);
+      g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(bx - 16 + wob, by - 18, 8, 5);
+      if (combat.anim === "attrapee") {
+        g.fillStyle = "#ffd23f"; g.font = "bold 20px Courier New";
+        g.fillText("✦ ATTRAPÉE ! ✦", 128, 40 + Math.sin(t / 6) * 3);
+      }
+    }
+  }
+
+  // ================= Boucle =================
+  function boucle() {
+    temps++;
+    if (transition > 0) transition--;
+    majJoueur();
+    dessinerMonde();
+    dessinerArene();
+    requestAnimationFrame(boucle);
+  }
+  $("btnCarte").onclick = () => { placerJoueur(genererCarte()); $("btnCarte").blur(); };
+  $("niveau").onchange = e => { sauver(); e.target.blur(); };
+  $("mode").onchange = e => { sauver(); e.target.blur(); };
+  let arme = null;
+  $("btnNouvellePartie").onclick = () => {
+    const bt = $("btnNouvellePartie");
+    if (!arme) { bt.textContent = "Sûr ? Re-clique pour tout effacer"; arme = setTimeout(() => { arme = null; bt.textContent = "🗑 Nouvelle partie"; }, 3000); return; }
+    clearTimeout(arme); arme = null; bt.textContent = "🗑 Nouvelle partie"; bt.blur();
+    effacerPartie(); placerJoueur(genererCarte());
+  };
+  window.addEventListener("resize", ajusterTaille);
+
+  // Exposé pour les tests automatiques uniquement
+  window.__fracto = { genererDefi, BETES, fmt, carte: () => carte, combat, rencontre: () => declencherRencontre() };
+
+  ajusterTaille();
+  construireDex();
+  charger();
+  majDex();
+  placerJoueur(genererCarte());
+  boucle();
+})();
+</script>
+</body>
+</html>

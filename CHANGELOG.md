@@ -2,6 +2,13 @@
 
 Toutes les modifications des ressources, de la plus récente à la plus ancienne. Le détail technique de chaque modification est dans l'[historique des commits](https://github.com/EtienneClaverie/etienneclaverie.github.io/commits/main).
 
+## 16 décembre 2026 · Brevetobêtes, le jeu phare
+
+- **Brevetobêtes · Les automatismes du brevet** rejoint le site ([`maths/brevetobetes/`](maths/brevetobetes/)) et devient le jeu mis en avant sur la page d'accueil. 12 créatures, une par automatisme de la partie 1 du DNB Pro, sans calculatrice.
+- Il reçoit les améliorations téléphone de Fractobêtes : déplacement au doigt, sauvegarde automatique, « Précédent » pendant un combat = fuir, bouton 🗑 Nouvelle partie.
+- **Le défi de la grande échelle** (3PM) : l'onglet JEUX propose maintenant Brevetobêtes à la place de Fractobêtes.
+- Fractobêtes reste au catalogue des jeux. QR code : [`qr/brevetobetes.png`](qr/brevetobetes.png).
+
 ## 16 décembre 2026 · QR codes à projeter
 
 - Nouvelle page [`qr/`](qr/) : toutes les ressources (classes, activités, révisions, jeux, quiz live) avec leur QR code, une recherche, et un clic pour l'afficher en grand à projeter. Les QR codes sont fabriqués dans le navigateur : rien à télécharger.

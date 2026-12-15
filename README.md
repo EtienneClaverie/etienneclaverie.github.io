@@ -8,6 +8,7 @@ Des jeux d'automatismes courts, utilisés comme « zone bonus » : l'élève qui
 
 | Jeu | Lien |
 |---|---|
+| Brevetobêtes · Les automatismes du brevet | https://etienneclaverie.github.io/maths/brevetobetes/ |
 | Tuyo le Plombier · Défi des opérations | https://etienneclaverie.github.io/maths/tuyo-le-plombier/ |
 | Fractobêtes · Attrape-les toutes ! | https://etienneclaverie.github.io/maths/fractobetes/ |
 
