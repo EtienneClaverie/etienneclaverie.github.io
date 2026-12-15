@@ -82,7 +82,7 @@
       <div class="total" id="total">Total : 0 point</div>
     </div>
   </div>
-  <p class="aide">Points : + → 1 pt · × → 1 pt · − → 2 pts · ÷ → 3 pts. Bonus : +2 pts par type d'opération différent en plus du premier. Les 4 opérations dans la même manche = COUP PARFAIT (+5 pts). Coup de pouce : le jeu te montre un premier calcul, mais la manche rapporte 1 point de moins. À la fin de chaque manche, le jeu te montre le calcul qui rapportait le plus de points.</p>
+  <p class="aide">Points : + → 1 pt · × → 1 pt · − → 2 pts · ÷ → 3 pts. Bonus : +2 pts par type d'opération différent en plus du premier. Les 4 opérations dans la même manche = COUP PARFAIT (+5 pts). Coup de pouce : le jeu te montre un premier calcul, mais la manche rapporte 1 point de moins. Si tu es bloqué, le jeu te propose de recommencer la manche, avec ou sans coup de pouce. À la fin de chaque manche, le jeu te montre le calcul qui rapportait le plus de points.</p>
 </div>
 
 <script>
@@ -176,6 +176,7 @@ function initTuyo(cfgIds) {
   // ---------- État ----------
   let niveau = "normal";
   let manche, blocsNum, blocsOp, choixA, choixOp, etapes, pile, gagne, message, msgT, idSeq, indice, infoPrec = "";
+  let bloque = null, zonesBloque = []; // manche sans issue : écran « Presque ! » avec choix pour rebondir
   let total = 0, numManche = 0;
   const reussites = [];
 
@@ -206,7 +207,7 @@ function initTuyo(cfgIds) {
     blocsNum = manche.nombres.map(v => ({ id: idSeq++, v, resultat: false, bump: 0 }));
     blocsOp = OPS.map((o, i) => ({ o, x: 40 + i * 88, y: BY, bump: 0 }));
     placerNombres();
-    choixA = null; choixOp = null; etapes = []; pile = []; gagne = null;
+    choixA = null; choixOp = null; etapes = []; pile = []; gagne = null; bloque = null;
     if (!garderCible) indice = false;
     dire("Cible : " + manche.cible + " ! Saute sous un nombre pour commencer.");
     majJournal();
@@ -221,6 +222,7 @@ function initTuyo(cfgIds) {
   // ---------- Coup de pouce ----------
   function coupDePouce() {
     if (gagne) return;
+    if (bloque) { recommencer(); }
     const s = solveur(blocsNum.map(b => b.v), manche.cible).best;
     if (!s) { dire("Avec ces nombres, impossible d'atteindre " + manche.cible + " : annule ton dernier calcul.", 420); bip(150, 0.2); return; }
     indice = true;
@@ -234,7 +236,7 @@ function initTuyo(cfgIds) {
 
   // ---------- Logique de calcul ----------
   function frapperNombre(b) {
-    if (gagne) return;
+    if (gagne || bloque) return;
     if (choixA === null || choixOp === null) {
       choixA = b.id; bip(660, 0.08);
       dire("Nombre choisi : " + b.v + ". Maintenant, une opération (à gauche).");
@@ -259,11 +261,24 @@ function initTuyo(cfgIds) {
     bip(880, 0.1);
     majJournal();
     if (r === manche.cible) { victoire(); return; }
-    if (blocsNum.length === 1) dire("Plus qu'un nombre (" + r + ") et ce n'est pas " + manche.cible + ". Annule ou recommence !");
-    else dire(a + " " + op + " " + c + " = " + r + ". Ce nouveau nombre est réutilisable !");
+    if (blocsNum.length === 1 || !solveur(blocsNum.map(x => x.v), manche.cible).best) { bloquer(); return; }
+    dire(a + " " + op + " " + c + " = " + r + ". Ce nouveau nombre est réutilisable !");
   }
+  // ---------- Manche sans issue : message encourageant + recommencer avec ou sans coup de pouce ----------
+  function bloquer() {
+    const c = manche.cible;
+    let v = blocsNum[0].v;
+    blocsNum.forEach(x => { if (Math.abs(x.v - c) < Math.abs(v - c)) v = x.v; });
+    const ecart = Math.abs(v - c), seuil = Math.max(2, Math.round(c / 10));
+    bloque = { v, ecart, proche: ecart <= seuil, seul: blocsNum.length === 1, t: 0 };
+    choixA = null; choixOp = null; J.auto = null;
+    melodie(bloque.proche ? [659, 784, 659, 880] : [523, 440, 523]);
+    dire((bloque.proche ? "Presque ! Tu es à " + ecart + " de la cible. " : "Chemin bloqué : " + c + " n'est plus atteignable. ") +
+      "Recommence, avec ou sans coup de pouce, ou annule ton dernier calcul.", 9999);
+  }
+  function recommencer() { nouvelleManche(true); infoPrec = ""; majJournal(); }
   function frapperOp(b) {
-    if (gagne) return;
+    if (gagne || bloque) return;
     if (choixA === null) { dire("Prends d'abord un nombre (à droite) !"); bip(150, 0.15); return; }
     choixOp = b.o; bip(520, 0.08);
     const A = blocsNum.find(x => x.id === choixA);
@@ -271,6 +286,7 @@ function initTuyo(cfgIds) {
   }
   function annuler() {
     if (gagne) return;
+    if (bloque) { bloque = null; const s = pile.pop(); blocsNum = s.nums; etapes = s.etapes; placerNombres(); majJournal(); dire("Dernier calcul annulé. Essaie un autre chemin !"); return; }
     if (choixOp !== null) { choixOp = null; dire("Opération annulée."); return; }
     if (choixA !== null) { choixA = null; dire("Choix annulé."); return; }
     const s = pile.pop();
@@ -328,7 +344,7 @@ function initTuyo(cfgIds) {
 
   // ---------- Joueur ----------
   const J = { x: 200, y: SOL - 48, w: 32, h: 48, vx: 0, vy: 0, sol: true, dir: 1, pas: 0, auto: null };
-  function sauter() { if (J.sol && !gagne) { J.vy = -13.5; J.sol = false; bip(330, 0.07, "triangle"); } }
+  function sauter() { if (J.sol && !gagne && !bloque) { J.vy = -13.5; J.sol = false; bip(330, 0.07, "triangle"); } }
   const touches = {};
   addEventListener("keydown", e => {
     if (!actif()) return;
@@ -339,13 +355,15 @@ function initTuyo(cfgIds) {
     if (["ArrowLeft", "ArrowRight"].includes(e.key)) J.auto = null;
     if (e.key === "ArrowUp" || e.key === " ") sauter();
     if (e.key === "Enter" && gagne) nouvelleManche(false);
+    if (bloque && e.key === "Enter") recommencer();
+    else if (bloque && (e.key === "p" || e.key === "P")) coupDePouce();
     if (e.key === "Backspace") annuler();
   });
   addEventListener("keyup", e => { touches[e.key] = false; });
 
   function maj() {
     J.vx = 0;
-    if (!gagne) {
+    if (!gagne && !bloque) {
       if (touches.ArrowLeft) { J.vx = -5; J.dir = -1; }
       if (touches.ArrowRight) { J.vx = 5; J.dir = 1; }
       if (J.auto && !touches.ArrowLeft && !touches.ArrowRight) {
@@ -374,6 +392,7 @@ function initTuyo(cfgIds) {
     [...blocsOp, ...blocsNum].forEach(b => { if (b.bump < 0) b.bump = Math.min(0, b.bump + 1.5); });
     if (msgT > 0) msgT--;
     if (gagne) gagne.t++;
+    if (bloque) bloque.t++;
   }
 
   // ---------- Dessin ----------
@@ -431,7 +450,7 @@ function initTuyo(cfgIds) {
     ctx.fillText("NOMBRES (vert = résultat réutilisable)", 695, BY - 30);
     ctx.fillStyle = "#000"; ctx.fillRect(405, 230, 8, SOL - 230);
     ctx.fillStyle = "#7bf1a8"; ctx.fillRect(407, 232, 4, SOL - 234);
-    if (msgT > 0 && message && !gagne) {
+    if (msgT > 0 && message && !gagne && !bloque) {
       ctx.font = "bold 17px Courier New"; ctx.textAlign = "center";
       const w = Math.min(W - 40, ctx.measureText(message).width + 30);
       ctx.fillStyle = message.startsWith("💡") ? "rgba(90,60,0,.9)" : "rgba(0,0,0,.75)"; ctx.fillRect(W / 2 - w / 2, 92, w, 32);
@@ -474,20 +493,53 @@ function initTuyo(cfgIds) {
     ctx.font = "bold 15px Courier New"; ctx.fillStyle = "#fff";
   ctx.fillText("Recopie ton calcul sur ta fiche, puis appuie sur ENTRÉE (ou touche l'écran)", W / 2, Y0 + LH - 30);
   }
+  function ecranBloque() {
+    if (!bloque) return;
+    const X0 = 150, Y0 = 84, LW = 660, LH = 448, c = manche.cible;
+    ctx.fillStyle = "rgba(20,20,40,.95)"; ctx.fillRect(X0, Y0, LW, LH);
+    ctx.strokeStyle = bloque.proche ? "#ffd23f" : "#8ecae6"; ctx.lineWidth = 5; ctx.strokeRect(X0, Y0, LW, LH);
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.font = "bold 34px Courier New";
+    ctx.fillStyle = bloque.proche ? ((Math.floor(bloque.t / 10) % 2) ? "#ff9f1c" : "#ffd23f") : "#8ecae6";
+    ctx.fillText(bloque.proche ? "PRESQUE !" : "CHEMIN BLOQUÉ", W / 2, Y0 + 16);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 18px Courier New";
+    const l1 = bloque.seul ? "Il te reste " + bloque.v + ", la cible était " + c + "."
+      : "Avec ces nombres, on ne peut plus atteindre " + c + ".";
+    const l2 = bloque.proche ? "Tu n'étais qu'à " + bloque.ecart + " de la cible : tu y es presque !"
+      : "Pas grave : chaque essai t'entraîne au calcul mental.";
+    ctx.fillText(l1, W / 2, Y0 + 66); ctx.fillText(l2, W / 2, Y0 + 92);
+    ctx.fillStyle = "#7bf1a8"; ctx.fillText("Tu retentes ta chance ?", W / 2, Y0 + 124);
+    const tactile = matchMedia && matchMedia("(pointer: coarse)").matches;
+    const choix = [
+      { id: "sans", txt: "⟲ Recommencer seul" + (tactile ? "" : " (Entrée)"), coul: "#7bf1a8" },
+      { id: "avec", txt: "💡 Recommencer avec un coup de pouce (−" + PENALITE_INDICE + " pt)" + (tactile ? "" : " (P)"), coul: "#ffd23f" },
+      { id: "annuler", txt: "↶ Annuler mon dernier calcul" + (tactile ? "" : " (Retour)"), coul: "#8ecae6" }
+    ];
+    zonesBloque = [];
+    choix.forEach((b, i) => {
+      const x = X0 + 40, y = Y0 + 168 + i * 92, w = LW - 80, h = 76;
+      ctx.fillStyle = "#000"; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+      ctx.fillStyle = b.coul; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = "#000"; ctx.font = "bold 19px Courier New"; ctx.textBaseline = "middle";
+      ctx.fillText(b.txt, W / 2, y + h / 2);
+      ctx.textBaseline = "top";
+      zonesBloque.push({ id: b.id, x, y, w, h });
+    });
+  }
   function dessiner() {
     ctx.fillStyle = "#5c94fc"; ctx.fillRect(0, 0, W, H);
     nuages.forEach(([x, y], i) => nuage((x + Date.now() / (60 + i * 15)) % (W + 100) - 80, y));
     sol();
     blocsOp.forEach(b => bloc(b.x, b.y + b.bump, b.o, "#e0702a", choixOp === b.o, false));
     blocsNum.forEach(b => bloc(b.x, b.y + b.bump, String(b.v), b.resultat ? "#2f9e44" : "#c08a1e", choixA === b.id, b.v >= 100));
-    joueur(); hud(); ecranVictoire();
+    joueur(); hud(); ecranVictoire(); ecranBloque();
   }
   function boucle() { if (actif()) { maj(); dessiner(); } requestAnimationFrame(boucle); }
 
   // ---------- Boutons ----------
   const focus = () => cv.focus();
   $("bAnnuler").onclick = () => { annuler(); focus(); };
-  $("bRecommencer").onclick = () => { if (!gagne) { nouvelleManche(true); infoPrec = ""; majJournal(); } focus(); };
+  $("bRecommencer").onclick = () => { if (!gagne) recommencer(); focus(); };
   $("bPasser").onclick = () => { passer(); focus(); };
   $("bIndice").onclick = () => { coupDePouce(); focus(); };
   $("niveau").onchange = e => { niveau = e.target.value; infoPrec = ""; nouvelleManche(false); focus(); };
@@ -501,6 +553,14 @@ function initTuyo(cfgIds) {
     if (gagne) { if (gagne.t > 20) nouvelleManche(false); return; }
     const r = cv.getBoundingClientRect();
     const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+    if (bloque) {
+      if (bloque.t < 20) return;
+      const z = zonesBloque.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
+      if (z && z.id === "sans") recommencer();
+      if (z && z.id === "avec") coupDePouce();
+      if (z && z.id === "annuler") annuler();
+      return;
+    }
     const tous = blocsOp.concat(blocsNum);
     const b = tous.find(b => x > b.x - 10 && x < b.x + BW + 10 && y > b.y - 30 && y < b.y + BH + 60);
     J.auto = b ? { x: b.x + BW / 2, saute: true } : { x: Math.max(16, Math.min(W - 16, x)), saute: false };
@@ -511,7 +571,7 @@ function initTuyo(cfgIds) {
     b.addEventListener("pointerdown", e => { e.preventDefault(); J.auto = null; touches[k] = true; });
     ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => { touches[k] = false; }));
   });
-  if ($opt("bSaut")) $opt("bSaut").addEventListener("pointerdown", e => { e.preventDefault(); if (gagne) { if (gagne.t > 20) nouvelleManche(false); } else sauter(); });
+  if ($opt("bSaut")) $opt("bSaut").addEventListener("pointerdown", e => { e.preventDefault(); if (gagne) { if (gagne.t > 20) nouvelleManche(false); } else if (!bloque) sauter(); });
   const bNP = $opt("bNouvellePartie");
   if (bNP) {
     let arme = null;

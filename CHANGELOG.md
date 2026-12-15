@@ -2,6 +2,14 @@
 
 Toutes les modifications des ressources, de la plus récente à la plus ancienne. Le détail technique de chaque modification est dans l'[historique des commits](https://github.com/EtienneClaverie/etienneclaverie.github.io/commits/main).
 
+## 15 décembre 2026 · « Presque ! » quand la manche est bloquée
+
+Ticket [#1](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/1).
+
+### Tuyo le Plombier
+- **Écran « Presque ! »** quand il ne reste qu'un nombre différent de la cible, ou qu'aucun calcul ne permet plus de l'atteindre : message encourageant (« Tu n'étais qu'à 1 de la cible »), ou « Chemin bloqué » si l'élève est loin.
+- **Trois choix** : recommencer seul, recommencer avec un coup de pouce (−1 pt, barème inchangé) ou annuler le dernier calcul. Au clavier : Entrée, P, Retour arrière ; au doigt : gros boutons.
+
 ## 15 décembre 2026 · Applications pour les révisions sur téléphone
 
 Demande d'Etienne : donner aux élèves une app de révision à ouvrir sur leur téléphone (une pièce jointe .html ouverte depuis Pronote ne marche pas sur iPhone).
