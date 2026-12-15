@@ -2,6 +2,13 @@
 
 Toutes les modifications des ressources, de la plus récente à la plus ancienne. Le détail technique de chaque modification est dans l'[historique des commits](https://github.com/EtienneClaverie/etienneclaverie.github.io/commits/main).
 
+## 16 décembre 2026 · Espace élèves « Mes cours »
+
+- Nouvelle arborescence [`classe/`](classe/) : une page par classe (3PM, CAP 1re et Terminale, 2nde, 1re et Terminale Bac Pro), avec un fil d'Ariane, accessible depuis la page d'accueil.
+- Les révisions 3PM déménagent dans [`classe/3PM/revision/`](classe/3PM/revision/) ; l'ancienne adresse redirige.
+- **Le défi de la grande échelle** (3PM, Pythagore) : [`classe/3PM/M7_geometrie/defi_echelle/`](classe/3PM/M7_geometrie/defi_echelle/), adapté au téléphone (onglets qui défilent, niveaux empilés, jeu plein écran, aide pour enregistrer le PDF).
+- QR codes : [`qr/classe-3pm.png`](qr/classe-3pm.png), [`qr/3pm-defi-echelle.png`](qr/3pm-defi-echelle.png).
+
 ## 16 décembre 2026 · Je révise le brevet (3PM)
 
 - **Je révise – 3e prépa-métiers** dans [`revisions/3pm/`](revisions/3pm/) : une page d'accueil et 20 applications (8 maths, 5 physique-chimie, 4 SVT, 3 technologie), utilisables sur iPhone et Android.
