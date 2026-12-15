@@ -2,6 +2,14 @@
 
 Toutes les modifications des ressources, de la plus récente à la plus ancienne. Le détail technique de chaque modification est dans l'[historique des commits](https://github.com/EtienneClaverie/etienneclaverie.github.io/commits/main).
 
+## 15 décembre 2026 · Le crabe et la case-feuille
+
+Ticket [#2](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/2).
+
+### Tuyo le Plombier
+- **Case-feuille 🍃** à côté des opérations : sauter dessous donne le coup de pouce (−1 pt, comme avant). Elle remplace le bouton « Coup de pouce ».
+- **Crabe 🦀** qui traverse l'écran de temps en temps (toutes les 10 à 18 secondes environ) : il faut sauter par-dessus. S'il touche Tuyo, la sélection en cours (nombre ou opération) est annulée ; aucun point n'est retiré.
+
 ## 15 décembre 2026 · « Presque ! » quand la manche est bloquée
 
 Ticket [#1](https://github.com/EtienneClaverie/etienneclaverie.github.io/issues/1).
