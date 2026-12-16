@@ -2,6 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiz live · Élève</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="reseau.js"></script>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#f1f5f9;min-height:100vh;display:flex;flex-direction:column}
 .ecran{padding:20px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
@@ -35,16 +36,19 @@ const p = new URLSearchParams(location.search);
 if (p.get('salle')) document.getElementById('salle').value = p.get('salle');
 let conn, minuteur;
 
-function rejoindre(){
+async function rejoindre(){
   const salle=document.getElementById('salle').value.trim();
   const pseudo=document.getElementById('pseudo').value.trim();
   if(!salle||!pseudo){ info("Remplis le code et ton pseudo"); return; }
   info("Connexion…");
-  const peer=new Peer();
-  peer.on('error', e=>info("Erreur : "+e.type+" — vérifie le code"));
+  const ice=await chargerIce();
+  const peer=new Peer({config:{iceServers:ice.iceServers}});
+  peer.on('error', e=>info("Erreur : "+e.type+(e.type==='peer-unavailable'?" — vérifie le code":"")));
+  const delai=setTimeout(()=>info(ice.relais?"Toujours pas connecté… recharge la page et réessaie":"Connexion impossible : relais 4G non configuré (préviens le prof)"),15000);
   peer.on('open', ()=>{
     conn=peer.connect(PREFIXE+salle,{reliable:true});
     conn.on('open', ()=>{
+      clearTimeout(delai);
       conn.send({type:'rejoindre',pseudo});
       document.getElementById('eAccueil').classList.add('cache');
       document.getElementById('eJeu').classList.remove('cache');

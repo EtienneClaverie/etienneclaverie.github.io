@@ -2,6 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiz live · Écran prof</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="reseau.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#f1f5f9}
@@ -177,10 +178,13 @@ let nbJustes = 0, nbRep = 0;
 const journal = [];      // pour l'export
 changerQuiz(cleQuiz);
 
-const peer = new Peer(PREFIXE+code);
+let peer;
+document.getElementById('statut').textContent = "Connexion au réseau…";
+chargerIce().then(ice => {
+peer = new Peer(PREFIXE+code, {config:{iceServers: ice.iceServers}});
 peer.on('open', () => {
   document.getElementById('code').textContent = code;
-  document.getElementById('statut').textContent = "Prêt ✔";
+  document.getElementById('statut').textContent = ice.relais ? "Prêt ✔ (relais 4G actif)" : "Prêt ✔ (sans relais : même Wi-Fi seulement)";
   const url = new URL('eleve.html', location.href); url.search=''; url.searchParams.set('salle', code);
   new QRCode(document.getElementById('qr'), {text:url.href, width:130, height:130});
 });
@@ -206,6 +210,7 @@ peer.on('connection', conn => {
     }
   });
   conn.on('close', () => { delete joueurs[conn.peer]; majJoueurs(); });
+});
 });
 
 function envoyerQuestion(conn){
