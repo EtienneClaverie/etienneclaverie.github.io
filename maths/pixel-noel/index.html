@@ -187,7 +187,7 @@ function render(){const D=DRAW[S.cur],Z=ZD[S.cur],st=stateOf(S.cur),W=D.rows[0].
  $('#prog').style.width=(100*done/Math.max(1,tot))+'%';$('#info').textContent=`${done} / ${tot} zones découvertes · une zone = toutes les cases qui portent le même numéro`;
  renderTeams();renderPanel();renderLegend()}
 function hl(i,on){document.querySelectorAll(`.cell[data-z="${i}"]`).forEach(c=>c.classList.toggle('hl',on))}
-function choose(i){const st=stateOf(S.cur);if(st.painted[i])return;sel=i;step=1;render();setTimeout(()=>{if(NARROW())$('#panel').scrollIntoView({behavior:'smooth',block:'start'});const x=$('#ans');x&&x.focus({preventScroll:true})},30)}
+function choose(i){const st=stateOf(S.cur);if(st.painted[i])return;sel=i;step=1;render();if(!NARROW())setTimeout(()=>{const x=$('#ans');x&&x.focus({preventScroll:true})},30)}
 function renderTeams(){$('#teams').innerHTML=S.teams.map((t,i)=>`<div class="team${i===S.act?' on':''}" data-i="${i}" style="background:${TEAMC[i]}">${t.n}<b>${t.p}</b></div>`).join('')+
  `<button class="btn lite" id="addT">+ équipe</button>${S.teams.length>1?'<button class="btn lite" id="delT">− équipe</button>':''}`;
  $('#teams').querySelectorAll('.team').forEach(e=>{e.onclick=()=>{S.act=+e.dataset.i;save();renderTeams()};e.ondblclick=()=>{const n=prompt('Nom de l\'équipe ?',S.teams[+e.dataset.i].n);if(n){S.teams[+e.dataset.i].n=n.slice(0,20);save();renderTeams()}}});
@@ -212,12 +212,12 @@ function renderLegend(){const Z=ZD[S.cur],st=stateOf(S.cur),by={};
 function pickColor(k){const Z=ZD[S.cur],st=stateOf(S.cur);
  if(k!==Z[sel].k){$('#msg').textContent='Le résultat est juste, mais ce n\'est pas la bonne couleur : relis la légende.';$('#msg').className='msg no';return}
  const pts=st.hint[sel]?1:2;S.teams[S.act].p+=pts;st.painted[sel]=true;
- if(S.auto)S.act=(S.act+1)%S.teams.length;sel=-1;step=1;save();render();if(NARROW())$('#grid').scrollIntoView({behavior:'smooth',block:'start'})}
+ if(S.auto)S.act=(S.act+1)%S.teams.length;sel=-1;step=1;save();render()}
 $('#auto').onchange=e=>{S.auto=e.target.checked;save()};
 function applyDark(){document.body.classList.toggle('dark',!!S.dark)}
 $('#ctr').onclick=()=>{S.dark=!S.dark;save();applyDark()};
 document.addEventListener('keydown',e=>{if((e.key==='c'||e.key==='C')&&!/INPUT/.test(document.activeElement.tagName)){S.dark=!S.dark;save();applyDark()}});
-addEventListener('resize',()=>render());
+let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lastW){lastW=innerWidth;render()}});
 applyDark();render();
 
 PROF_RESET.push(
